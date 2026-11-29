@@ -1,0 +1,27 @@
+{
+  "source_type": "event",
+  "id": "1576395216896925827",
+  "label": "Dragon eye Infusion collection",
+  "last_updated": "2026-11-29T00:54:15.555582+00:00",
+  "expires_at": null,
+  "text_representation": "**Interest List:**\n\n```\n1.<596875174700122122> 💫Gartner Kinderboom.5019,  👍\n```",
+  "roster": [
+    {
+      "discord_id": "596875174700122122",
+      "nickname": "💫Gartner Kinderboom.5019",
+      "emojis": [
+        "👍"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "timestamp": "2026-11-29T00:53:09.464419+00:00",
+      "discord_id": "596875174700122122",
+      "nickname": "💫Gartner Kinderboom.5019",
+      "action": "reacted",
+      "source": "post_reaction",
+      "emoji": "👍"
+    }
+  ]
+}
