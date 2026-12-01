@@ -1,0 +1,27 @@
+{
+  "source_type": "event",
+  "id": "1577154026061963278",
+  "label": "Wing 7 training run",
+  "last_updated": "2026-12-01T04:27:14.475981+00:00",
+  "expires_at": null,
+  "text_representation": "**Interest List:**\n\n```\n1.<596875174700122122> 💫Gartner Kinderboom.5019,  👍\n```",
+  "roster": [
+    {
+      "discord_id": "596875174700122122",
+      "nickname": "💫Gartner Kinderboom.5019",
+      "emojis": [
+        "👍"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "timestamp": "2026-12-01T04:26:08.584201+00:00",
+      "discord_id": "596875174700122122",
+      "nickname": "💫Gartner Kinderboom.5019",
+      "action": "reacted",
+      "source": "post_reaction",
+      "emoji": "👍"
+    }
+  ]
+}
