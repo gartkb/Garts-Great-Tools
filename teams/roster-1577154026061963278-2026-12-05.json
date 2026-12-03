@@ -2,15 +2,24 @@
   "source_type": "event",
   "id": "1577154026061963278",
   "label": "Wing 7 training run",
-  "last_updated": "2026-12-01T04:27:14.475981+00:00",
+  "last_updated": "2026-12-03T09:42:58.236703+00:00",
   "expires_at": null,
-  "text_representation": "**Interest List:**\n\n```\n1.<596875174700122122> 💫Gartner Kinderboom.5019,  👍\n```",
+  "text_representation": "**Interest List:**\n\n```\n1.<253325653540077578> aglobofecto 🚹,             ⚔️  🛡️  🐥\n2.<596875174700122122> 💫Gartner Kinderboom.5019,  👍\n```",
   "roster": [
     {
       "discord_id": "596875174700122122",
       "nickname": "💫Gartner Kinderboom.5019",
       "emojis": [
         "👍"
+      ]
+    },
+    {
+      "discord_id": "253325653540077578",
+      "nickname": "aglobofecto 🚹",
+      "emojis": [
+        "⚔️",
+        "🛡️",
+        "🐥"
       ]
     }
   ],
@@ -22,6 +31,30 @@
       "action": "reacted",
       "source": "post_reaction",
       "emoji": "👍"
+    },
+    {
+      "timestamp": "2026-12-03T09:41:20.621995+00:00",
+      "discord_id": "253325653540077578",
+      "nickname": "aglobofecto 🚹",
+      "action": "reacted",
+      "source": "post_reaction",
+      "emoji": "⚔️"
+    },
+    {
+      "timestamp": "2026-12-03T09:41:29.901578+00:00",
+      "discord_id": "253325653540077578",
+      "nickname": "aglobofecto 🚹",
+      "action": "reacted",
+      "source": "post_reaction",
+      "emoji": "🛡️"
+    },
+    {
+      "timestamp": "2026-12-03T09:41:50.193535+00:00",
+      "discord_id": "253325653540077578",
+      "nickname": "aglobofecto 🚹",
+      "action": "reacted",
+      "source": "post_reaction",
+      "emoji": "🐥"
     }
   ]
 }
