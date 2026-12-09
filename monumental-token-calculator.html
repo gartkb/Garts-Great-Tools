@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monumental Token cost calculator</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e1dc;
+    --accent: #8a5a00; --good: #1f7a3a; --warn: #a15c00; --bad: #b3261e; --chip: #f0ede6;
+    --gold: #b8860b; --silver: #7d7d85; --copper: #a0522d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17171a; --card: #202024; --ink: #ececef; --muted: #a0a0a8; --line: #34343a;
+      --accent: #e0a63a; --good: #5cc27e; --warn: #e5a04a; --bad: #ff7b72; --chip: #2b2b31;
+      --gold: #e8c15a; --silver: #c4c4cc; --copper: #d98a5a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 32px; height: 32px; border-radius: 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 20px; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: .9rem; }
+  label.f small { font-weight: 400; color: var(--muted); }
+  input[type=number], select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+         background: var(--bg); color: var(--ink); }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; }
+  .checks label { display: inline-flex; align-items: center; gap: 5px; }
+  button { font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line);
+           background: var(--chip); color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  #status { font-size: .88rem; color: var(--muted); margin-top: 10px; white-space: pre-line; }
+  #status.err { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.best td { background: color-mix(in srgb, var(--good) 10%, transparent); }
+  tr.na td { color: var(--muted); }
+  .ico { width: 20px; height: 20px; vertical-align: -5px; border-radius: 3px; margin-right: 4px; }
+  .g { color: var(--gold); } .s { color: var(--silver); } .c { color: var(--copper); }
+  .g i, .s i, .c i { font-style: normal; font-size: .8em; margin-left: 1px; }
+  .flag { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 99px; margin: 2px 4px 0 0;
+          background: var(--chip); color: var(--muted); white-space: nowrap; }
+  .flag.warn { color: var(--warn); } .flag.bad { color: var(--bad); } .flag.good { color: var(--good); }
+  details > summary { cursor: pointer; color: var(--accent); font-size: .85rem; }
+  .tree { font-size: .85rem; margin: 6px 0 0; padding-left: 18px; }
+  .tree li { margin: 3px 0; }
+  .alt { color: var(--muted); font-size: .8rem; }
+  .vals { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px 18px; }
+  .val { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+  .val .nm { flex: 1; }
+  .val input { width: 110px; }
+  .val.need .nm { color: var(--warn); font-weight: 600; }
+  .note { font-size: .85rem; color: var(--muted); }
+  .note li { margin: 3px 0; }
+  .save { color: var(--good); font-size: .8rem; }
+  .gets { white-space: nowrap; margin-left: 4px; color: var(--muted); }
+  .gets img.tok { width: 22px; height: 22px; vertical-align: -6px; border-radius: 3px; }
+  .gets.multi { color: var(--ink); background: color-mix(in srgb, var(--accent) 18%, transparent);
+                border: 1px solid var(--accent); border-radius: 6px; padding: 1px 6px; }
+  .gets.multi b { color: var(--accent); font-size: 1.15em; }
+  .gets.multi img.tok { width: 26px; height: 26px; vertical-align: -8px; }
+  .tokcount { white-space: nowrap; font-weight: 600; }
+  .for { font-size: .8rem; color: var(--muted); white-space: nowrap; margin-top: 2px; }
+  .for img.tok { width: 16px; height: 16px; vertical-align: -3px; border-radius: 2px; }
+  .for.extra { color: var(--warn); font-weight: 600; }
+  .ea { font-size: .8em; color: var(--muted); font-weight: 400; }
+  .spend { font-size: .85rem; color: var(--muted); white-space: nowrap; margin-top: 2px; }
+  .spend img.cur { width: 18px; height: 18px; vertical-align: -4px; }
+  .tree li.sumline { list-style: none; margin-left: -18px; }
+  .tree li.matsum { padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+  img.disc { width: 18px; height: 18px; vertical-align: -4px; margin: 0 1px; }
+  .flag.discs { padding: 2px 6px; }
+  .flag.discs img.disc { width: 20px; height: 20px; vertical-align: -5px; }
+  .disc-txt { font-size: .75rem; margin: 0 2px; }
+  .mbadge { display: block; width: fit-content; margin-top: 6px; padding: 3px 8px; border-radius: 6px; font-size: .8rem; font-weight: 700; }
+  .mbadge.buy { color: #fff; background: #2f6fb3; }
+  .mbadge.buy .g, .mbadge.buy .s, .mbadge.buy .c, .daily .g, .daily .s, .daily .c { color: inherit; }
+  .mbadge.craft { color: var(--ink); background: var(--chip); border: 1px solid var(--line); font-weight: 600; }
+  .daily { display: block; width: fit-content; }
+  .tokcount img.tok { width: 22px; height: 22px; vertical-align: -6px; border-radius: 3px; }
+  tr.dailyrow td:first-child { box-shadow: inset 4px 0 0 var(--warn); }
+  .daily { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 6px; font-size: .8rem; font-weight: 700;
+           letter-spacing: .02em; color: #fff; background: var(--warn); }
+  @media (prefers-color-scheme: dark) { .daily { color: #1d1d1f; } }
+</style>
+</head>
+<body>
+<main>
+  <h1><img id="tokIcon" alt="" hidden>Monumental Token cost calculator</h1>
+  <p class="sub">Every way to buy Monumental Tokens from Coordinator Genni (Hall of Monuments), ranked by real gold cost per token: live trading post prices, crafting from cheaper inputs where that wins, and your own values for account-bound materials.</p>
+
+  <section class="card">
+    <div class="controls">
+      <label class="f">Price materials as
+        <select id="mode">
+          <option value="instant">Instant buy (lowest sell listing)</option>
+          <option value="order">Buy orders (highest current buy order)</option>
+          <option value="stock">My own stock (what I'd get selling, after 15% fees)</option>
+        </select>
+        <small>"My own stock" = the gold you give up by spending materials you already have.</small>
+      </label>
+      <label class="f">Crafting
+        <span class="checks"><label><input type="checkbox" id="allowCraft" checked> Allow crafting inputs</label></span>
+        <span class="checks"><label><input type="checkbox" id="allowDaily" checked> Allow daily-limited crafts</label></span>
+        <span class="checks"><label><input type="checkbox" id="flat" checked> Breakdown: base materials only (hide in-between crafts)</label></span>
+        <small>Daily-limited: Lump of Mithrillium, Spool of Silk Weaving Thread, Spool of Thick Elonian Cord, Glob of Elder Spirit Residue.</small>
+      </label>
+      <div class="f" style="font-weight:600;font-size:.9rem">Disciplines I can craft with (level 500)
+        <div class="checks" id="discs"><small>(loads with recipes)</small></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button id="btnPrices">Refresh prices</button>
+      <button id="btnWiki">Refresh vendor list from wiki</button>
+      <button id="btnClear" title="Forget cached recipes/items (not your values)">Clear recipe cache</button>
+    </div>
+    <div id="status">Starting…</div>
+  </section>
+
+  <section class="card" id="valCard" hidden>
+    <h2>Your values for things the trading post can't price</h2>
+    <p class="note" style="margin-top:0">Gold per single unit. Leave blank if you don't want to put a value on it: routes that depend on it are then listed at the bottom as "needs a value". Enter <b>0</b> for things you have piles of and nothing else to spend on. <b>Orange</b> = some route can't be priced without it. Craftable items (Bloodstone Brick, Dragonite Ingot, Empyreal Star and the like) aren't listed: they're worked out from these values plus their trading post inputs.</p>
+    <div class="vals" id="vals"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="resTitle">Routes</h2>
+    <div id="results"><p class="note">Loading…</p></div>
+  </section>
+
+  <section class="card note">
+    <h2>How it works</h2>
+    <ul>
+      <li><b>Vendor rows</b> come from the GW2 Wiki's structured data (one query, cached for 24 hours). A snapshot from <span id="snapDate"></span> is built in, in case the wiki can't be reached.</li>
+      <li><b>Prices and recipes</b> come from the official GW2 API (<code>/v2/commerce/prices</code>, <code>/v2/recipes</code>, <code>/v2/items</code>). Recipes are cached for 7 days.</li>
+      <li>Each material is costed at the cheapest of: <b>buy</b> it on the trading post, <b>craft</b> it from its API recipe (recursively), or <b>your value</b> for it. Mystic Forge recipes aren't in the API, so they're not considered.</li>
+      <li>Every row is priced for <b>one purchase</b> from Genni. "Cost per token" divides that by the tokens it gives (1, or 2 for the ascended materials), and the table is sorted by it.</li>
+      <li>Instant buy uses the lowest sell listing; there's a "thin supply" warning if fewer are listed than one purchase needs. Each route is costed on its own.</li>
+      <li>Daily-limited crafts are flagged: a route that relies on them can only be repeated once per day per item type.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+const SNAPSHOT_DATE = '2026-12-09';
+const SNAPSHOT_ROWS = [{"id":"vendor1","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Bloodstone Brick",2],["Coin",10000]]},{"id":"vendor2","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Dragonite Ingot",2]]},{"id":"vendor3","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Empyreal Star",2]]},{"id":"vendor4","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Pile of Bloodstone Dust",250]]},{"id":"vendor5","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Dragonite Ore",250]]},{"id":"vendor6","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Empyreal Fragment",250]]},{"id":"vendor7","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Elder Wood Log",249]]},{"id":"vendor8","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Elder Wood Plank",83]]},{"id":"vendor9","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Silk Scrap",249]]},{"id":"vendor10","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Bolt of Silk",83]]},{"id":"vendor11","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Mithril Ore",250]]},{"id":"vendor12","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Mithril Ingot",125]]},{"id":"vendor13","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Thick Leather Section",248]]},{"id":"vendor14","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Cured Thick Leather Square",62]]},{"id":"vendor15","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Ancient Wood Log",249]]},{"id":"vendor16","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Ancient Wood Plank",83]]},{"id":"vendor17","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Gossamer Scrap",250]]},{"id":"vendor18","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Bolt of Gossamer",125]]},{"id":"vendor19","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Orichalcum Ore",250]]},{"id":"vendor20","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Orichalcum Ingot",125]]},{"id":"vendor21","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Hardened Leather Section",249]]},{"id":"vendor22","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Cured Hardened Leather Square",83]]},{"id":"vendor23","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Vial of Potent Blood",250]]},{"id":"vendor24","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Large Bone",250]]},{"id":"vendor25","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Large Claw",250]]},{"id":"vendor26","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Pile of Incandescent Dust",250]]},{"id":"vendor27","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Large Fang",250]]},{"id":"vendor28","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Large Scale",250]]},{"id":"vendor29","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Intricate Totem",250]]},{"id":"vendor30","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Potent Venom Sac",250]]},{"id":"vendor31","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",10000],["Large Scale",250]]},{"id":"vendor32","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Glob of Dark Matter",10],["Coin",15000]]},{"id":"vendor33","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",15000],["1 Agony Infusion",250]]},{"id":"vendor34","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",15000],["Pouch of Red Pigment",100]]},{"id":"vendor35","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",15000],["Pouch of Orange Pigment",100]]},{"id":"vendor36","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",15000],["Pouch of Yellow Pigment",100]]},{"id":"vendor37","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",15000],["Pouch of Green Pigment",100]]},{"id":"vendor38","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",15000],["Pouch of Blue Pigment",100]]},{"id":"vendor39","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",15000],["Pouch of Purple Pigment",100]]},{"id":"vendor40","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",15000],["Pouch of Brown Pigment",100]]},{"id":"vendor41","vendor":"Coordinator Genni","qty":1,"avail":"Current","costs":[["Coin",30000]]},{"id":"vendor42","vendor":"Coordinator Genni","qty":2,"avail":"Current","costs":[["Coin",10000],["Deldrimor Steel Ingot",1]]},{"id":"vendor43","vendor":"Coordinator Genni","qty":2,"avail":"Current","costs":[["Coin",10000],["Elonian Leather Square",1]]},{"id":"vendor44","vendor":"Coordinator Genni","qty":2,"avail":"Current","costs":[["Coin",10000],["Spiritwood Plank",1]]},{"id":"vendor45","vendor":"Coordinator Genni","qty":2,"avail":"Current","costs":[["Coin",10000],["Bolt of Damask",1]]}];
+const BUILTIN_IDS = {"1 Agony Infusion":49424,"Ancient Wood Log":19725,"Ancient Wood Plank":19712,"Bloodstone Brick":46730,"Bolt of Damask":46741,"Bolt of Gossamer":19746,"Bolt of Silk":19747,"Cured Hardened Leather Square":19737,"Cured Thick Leather Square":19735,"Deldrimor Steel Ingot":46738,"Dragonite Ingot":46732,"Dragonite Ore":46733,"Elder Wood Log":19722,"Elder Wood Plank":19709,"Elonian Leather Square":46739,"Empyreal Fragment":46735,"Empyreal Star":46734,"Glob of Dark Matter":46681,"Gossamer Scrap":19745,"Hardened Leather Section":19732,"Intricate Totem":24299,"Large Bone":24341,"Large Claw":24350,"Large Fang":24356,"Large Scale":24288,"Mithril Ingot":19684,"Mithril Ore":19700,"Orichalcum Ingot":19685,"Orichalcum Ore":19701,"Pile of Bloodstone Dust":46731,"Pile of Incandescent Dust":24276,"Potent Venom Sac":24282,"Pouch of Blue Pigment":75694,"Pouch of Brown Pigment":74982,"Pouch of Green Pigment":76799,"Pouch of Orange Pigment":75270,"Pouch of Purple Pigment":77112,"Pouch of Red Pigment":71692,"Pouch of Yellow Pigment":71952,"Silk Scrap":19748,"Spiritwood Plank":46736,"Thick Leather Section":19729,"Vial of Potent Blood":24294};
+// Crafting discipline icons (GW2 Wiki 'tango' icons, embedded so the page makes no extra wiki requests)
+const DISC_ICONS = {"Armorsmith":"data:image/png;base64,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","Artificer":"data:image/png;base64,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","Chef":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAACXBIWXMAAAsTAAALEwEAmpwYAAAKT2lDQ1BQaG90b3Nob3AgSUNDIHByb2ZpbGUAAHjanVNnVFPpFj333vRCS4iAlEtvUhUIIFJCi4AUkSYqIQkQSoghodkVUcERRUUEG8igiAOOjoCMFVEsDIoK2AfkIaKOg6OIisr74Xuja9a89+bN/rXXPues852zzwfACAyWSDNRNYAMqUIeEeCDx8TG4eQuQIEKJHAAEAizZCFz/SMBAPh+PDwrIsAHvgABeNMLCADATZvAMByH/w/qQplcAYCEAcB0kThLCIAUAEB6jkKmAEBGAYCdmCZTAKAEAGDLY2LjAFAtAGAnf+bTAICd+Jl7AQBblCEVAaCRACATZYhEAGg7AKzPVopFAFgwABRmS8Q5ANgtADBJV2ZIALC3AMDOEAuyAAgMADBRiIUpAAR7AGDIIyN4AISZABRG8lc88SuuEOcqAAB4mbI8uSQ5RYFbCC1xB1dXLh4ozkkXKxQ2YQJhmkAuwnmZGTKBNA/g88wAAKCRFRHgg/P9eM4Ors7ONo62Dl8t6r8G/yJiYuP+5c+rcEAAAOF0ftH+LC+zGoA7BoBt/qIl7gRoXgugdfeLZrIPQLUAoOnaV/Nw+H48PEWhkLnZ2eXk5NhKxEJbYcpXff5nwl/AV/1s+X48/Pf14L7iJIEyXYFHBPjgwsz0TKUcz5IJhGLc5o9H/LcL//wd0yLESWK5WCoU41EScY5EmozzMqUiiUKSKcUl0v9k4t8s+wM+3zUAsGo+AXuRLahdYwP2SycQWHTA4vcAAPK7b8HUKAgDgGiD4c93/+8//UegJQCAZkmScQAAXkQkLlTKsz/HCAAARKCBKrBBG/TBGCzABhzBBdzBC/xgNoRCJMTCQhBCCmSAHHJgKayCQiiGzbAdKmAv1EAdNMBRaIaTcA4uwlW4Dj1wD/phCJ7BKLyBCQRByAgTYSHaiAFiilgjjggXmYX4IcFIBBKLJCDJiBRRIkuRNUgxUopUIFVIHfI9cgI5h1xGupE7yAAygvyGvEcxlIGyUT3UDLVDuag3GoRGogvQZHQxmo8WoJvQcrQaPYw2oefQq2gP2o8+Q8cwwOgYBzPEbDAuxsNCsTgsCZNjy7EirAyrxhqwVqwDu4n1Y8+xdwQSgUXACTYEd0IgYR5BSFhMWE7YSKggHCQ0EdoJNwkDhFHCJyKTqEu0JroR+cQYYjIxh1hILCPWEo8TLxB7iEPENyQSiUMyJ7mQAkmxpFTSEtJG0m5SI+ksqZs0SBojk8naZGuyBzmULCAryIXkneTD5DPkG+Qh8lsKnWJAcaT4U+IoUspqShnlEOU05QZlmDJBVaOaUt2ooVQRNY9aQq2htlKvUYeoEzR1mjnNgxZJS6WtopXTGmgXaPdpr+h0uhHdlR5Ol9BX0svpR+iX6AP0dwwNhhWDx4hnKBmbGAcYZxl3GK+YTKYZ04sZx1QwNzHrmOeZD5lvVVgqtip8FZHKCpVKlSaVGyovVKmqpqreqgtV81XLVI+pXlN9rkZVM1PjqQnUlqtVqp1Q61MbU2epO6iHqmeob1Q/pH5Z/YkGWcNMw09DpFGgsV/jvMYgC2MZs3gsIWsNq4Z1gTXEJrHN2Xx2KruY/R27iz2qqaE5QzNKM1ezUvOUZj8H45hx+Jx0TgnnKKeX836K3hTvKeIpG6Y0TLkxZVxrqpaXllirSKtRq0frvTau7aedpr1Fu1n7gQ5Bx0onXCdHZ4/OBZ3nU9lT3acKpxZNPTr1ri6qa6UbobtEd79up+6Ynr5egJ5Mb6feeb3n+hx9L/1U/W36p/VHDFgGswwkBtsMzhg8xTVxbzwdL8fb8VFDXcNAQ6VhlWGX4YSRudE8o9VGjUYPjGnGXOMk423GbcajJgYmISZLTepN7ppSTbmmKaY7TDtMx83MzaLN1pk1mz0x1zLnm+eb15vft2BaeFostqi2uGVJsuRaplnutrxuhVo5WaVYVVpds0atna0l1rutu6cRp7lOk06rntZnw7Dxtsm2qbcZsOXYBtuutm22fWFnYhdnt8Wuw+6TvZN9un2N/T0HDYfZDqsdWh1+c7RyFDpWOt6azpzuP33F9JbpL2dYzxDP2DPjthPLKcRpnVOb00dnF2e5c4PziIuJS4LLLpc+Lpsbxt3IveRKdPVxXeF60vWdm7Obwu2o26/uNu5p7ofcn8w0nymeWTNz0MPIQ+BR5dE/C5+VMGvfrH5PQ0+BZ7XnIy9jL5FXrdewt6V3qvdh7xc+9j5yn+M+4zw33jLeWV/MN8C3yLfLT8Nvnl+F30N/I/9k/3r/0QCngCUBZwOJgUGBWwL7+Hp8Ib+OPzrbZfay2e1BjKC5QRVBj4KtguXBrSFoyOyQrSH355jOkc5pDoVQfujW0Adh5mGLw34MJ4WHhVeGP45wiFga0TGXNXfR3ENz30T6RJZE3ptnMU85ry1KNSo+qi5qPNo3ujS6P8YuZlnM1VidWElsSxw5LiquNm5svt/87fOH4p3iC+N7F5gvyF1weaHOwvSFpxapLhIsOpZATIhOOJTwQRAqqBaMJfITdyWOCnnCHcJnIi/RNtGI2ENcKh5O8kgqTXqS7JG8NXkkxTOlLOW5hCepkLxMDUzdmzqeFpp2IG0yPTq9MYOSkZBxQqohTZO2Z+pn5mZ2y6xlhbL+xW6Lty8elQfJa7OQrAVZLQq2QqboVFoo1yoHsmdlV2a/zYnKOZarnivN7cyzytuQN5zvn//tEsIS4ZK2pYZLVy0dWOa9rGo5sjxxedsK4xUFK4ZWBqw8uIq2Km3VT6vtV5eufr0mek1rgV7ByoLBtQFr6wtVCuWFfevc1+1dT1gvWd+1YfqGnRs+FYmKrhTbF5cVf9go3HjlG4dvyr+Z3JS0qavEuWTPZtJm6ebeLZ5bDpaql+aXDm4N2dq0Dd9WtO319kXbL5fNKNu7g7ZDuaO/PLi8ZafJzs07P1SkVPRU+lQ27tLdtWHX+G7R7ht7vPY07NXbW7z3/T7JvttVAVVN1WbVZftJ+7P3P66Jqun4lvttXa1ObXHtxwPSA/0HIw6217nU1R3SPVRSj9Yr60cOxx++/p3vdy0NNg1VjZzG4iNwRHnk6fcJ3/ceDTradox7rOEH0x92HWcdL2pCmvKaRptTmvtbYlu6T8w+0dbq3nr8R9sfD5w0PFl5SvNUyWna6YLTk2fyz4ydlZ19fi753GDborZ752PO32oPb++6EHTh0kX/i+c7vDvOXPK4dPKy2+UTV7hXmq86X23qdOo8/pPTT8e7nLuarrlca7nuer21e2b36RueN87d9L158Rb/1tWeOT3dvfN6b/fF9/XfFt1+cif9zsu72Xcn7q28T7xf9EDtQdlD3YfVP1v+3Njv3H9qwHeg89HcR/cGhYPP/pH1jw9DBY+Zj8uGDYbrnjg+OTniP3L96fynQ89kzyaeF/6i/suuFxYvfvjV69fO0ZjRoZfyl5O/bXyl/erA6xmv28bCxh6+yXgzMV70VvvtwXfcdx3vo98PT+R8IH8o/2j5sfVT0Kf7kxmTk/8EA5jz/GMzLdsAAAAgY0hSTQAAeiUAAICDAAD5/wAAgOkAAHUwAADqYAAAOpgAABdvkl/FRgAAApRJREFUeNrM1F1LFFEYwPH/rO6ura6mbeiQQYYXRUiEm71AEb1c9QWC6MqLpRC8VZK8KRACbxJiL/oSQSRYF4YULAMFQSFYoqBTuqvuruvsnjkvXexEaW4v4EUPHOacGfhxnvOceSxjDHsZIfY46n9eJNPufeDuPxoPnJQ9sisIDD6/laCh3kIb0MZggqcyoLWpznX1Xb6s6X9aGARGaqU8MTaTp+QrNoUku+WzUqrgFissF8os5j3m1z3KUvFhVTCR2QSYqHmGTsoenp73Hy9saMKhEFJrfGXwtUEojS8NQmpClsVbV/H2i77ppOzhmmAy7TYBvc0Ri5KvqpiqIkJWUSE1nlB0xi2AyzWrnEy7kXDImrp3Kd6XaAxRrMgqpoJdBpiQmuVChVN2Pde7w/3JtPuoVpWHBs7Ezp7rjJDb8vEDaN2T5Ms+BU/iS40Mdv0lX+ZqVxOLBTWQTLvPnJQ9uQ2Mha07F480UBSK1VKFT7ktvm4KlDIoZaoV1qB0dZ4tCjriDZxMWLxf4TbwA0ym3UM97eH2SMjwbrnIbLaEDJDdMK1BKYOzsMHRg80APTtTXlvzNDlP8nF1E635I6a1IVoXwpMA5LcVxUnZ3lJBvZme9zh/uPWvMK0NJ+w4s+sGYGa3azM6s6hY8wxdrbE/YteOHeTjmublgs4DY7+ATsqems3p4RefJXY8SqIxSm9nC0fbYrQ0hEnEIhxvb+JCdxud+/eBZci4BuCGk7KXvjvWzvaVTLvm4ZUovjJkljVt++BAFISCnGfIeobTHRb1Foy+Vjgp26rZbYIQW76JjL4SAngCdAfDA+aAucl5Bob66iKA+G37CmJ89JUYAsZ3/qc/ZSHGMmoIGN/5zfrvO/a3AQCPz8lzQYDBzwAAAABJRU5ErkJggg==","Huntsman":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAACXBIWXMAAAsTAAALEwEAmpwYAAAKT2lDQ1BQaG90b3Nob3AgSUNDIHByb2ZpbGUAAHjanVNnVFPpFj333vRCS4iAlEtvUhUIIFJCi4AUkSYqIQkQSoghodkVUcERRUUEG8igiAOOjoCMFVEsDIoK2AfkIaKOg6OIisr74Xuja9a89+bN/rXXPues852zzwfACAyWSDNRNYAMqUIeEeCDx8TG4eQuQIEKJHAAEAizZCFz/SMBAPh+PDwrIsAHvgABeNMLCADATZvAMByH/w/qQplcAYCEAcB0kThLCIAUAEB6jkKmAEBGAYCdmCZTAKAEAGDLY2LjAFAtAGAnf+bTAICd+Jl7AQBblCEVAaCRACATZYhEAGg7AKzPVopFAFgwABRmS8Q5ANgtADBJV2ZIALC3AMDOEAuyAAgMADBRiIUpAAR7AGDIIyN4AISZABRG8lc88SuuEOcqAAB4mbI8uSQ5RYFbCC1xB1dXLh4ozkkXKxQ2YQJhmkAuwnmZGTKBNA/g88wAAKCRFRHgg/P9eM4Ors7ONo62Dl8t6r8G/yJiYuP+5c+rcEAAAOF0ftH+LC+zGoA7BoBt/qIl7gRoXgugdfeLZrIPQLUAoOnaV/Nw+H48PEWhkLnZ2eXk5NhKxEJbYcpXff5nwl/AV/1s+X48/Pf14L7iJIEyXYFHBPjgwsz0TKUcz5IJhGLc5o9H/LcL//wd0yLESWK5WCoU41EScY5EmozzMqUiiUKSKcUl0v9k4t8s+wM+3zUAsGo+AXuRLahdYwP2SycQWHTA4vcAAPK7b8HUKAgDgGiD4c93/+8//UegJQCAZkmScQAAXkQkLlTKsz/HCAAARKCBKrBBG/TBGCzABhzBBdzBC/xgNoRCJMTCQhBCCmSAHHJgKayCQiiGzbAdKmAv1EAdNMBRaIaTcA4uwlW4Dj1wD/phCJ7BKLyBCQRByAgTYSHaiAFiilgjjggXmYX4IcFIBBKLJCDJiBRRIkuRNUgxUopUIFVIHfI9cgI5h1xGupE7yAAygvyGvEcxlIGyUT3UDLVDuag3GoRGogvQZHQxmo8WoJvQcrQaPYw2oefQq2gP2o8+Q8cwwOgYBzPEbDAuxsNCsTgsCZNjy7EirAyrxhqwVqwDu4n1Y8+xdwQSgUXACTYEd0IgYR5BSFhMWE7YSKggHCQ0EdoJNwkDhFHCJyKTqEu0JroR+cQYYjIxh1hILCPWEo8TLxB7iEPENyQSiUMyJ7mQAkmxpFTSEtJG0m5SI+ksqZs0SBojk8naZGuyBzmULCAryIXkneTD5DPkG+Qh8lsKnWJAcaT4U+IoUspqShnlEOU05QZlmDJBVaOaUt2ooVQRNY9aQq2htlKvUYeoEzR1mjnNgxZJS6WtopXTGmgXaPdpr+h0uhHdlR5Ol9BX0svpR+iX6AP0dwwNhhWDx4hnKBmbGAcYZxl3GK+YTKYZ04sZx1QwNzHrmOeZD5lvVVgqtip8FZHKCpVKlSaVGyovVKmqpqreqgtV81XLVI+pXlN9rkZVM1PjqQnUlqtVqp1Q61MbU2epO6iHqmeob1Q/pH5Z/YkGWcNMw09DpFGgsV/jvMYgC2MZs3gsIWsNq4Z1gTXEJrHN2Xx2KruY/R27iz2qqaE5QzNKM1ezUvOUZj8H45hx+Jx0TgnnKKeX836K3hTvKeIpG6Y0TLkxZVxrqpaXllirSKtRq0frvTau7aedpr1Fu1n7gQ5Bx0onXCdHZ4/OBZ3nU9lT3acKpxZNPTr1ri6qa6UbobtEd79up+6Ynr5egJ5Mb6feeb3n+hx9L/1U/W36p/VHDFgGswwkBtsMzhg8xTVxbzwdL8fb8VFDXcNAQ6VhlWGX4YSRudE8o9VGjUYPjGnGXOMk423GbcajJgYmISZLTepN7ppSTbmmKaY7TDtMx83MzaLN1pk1mz0x1zLnm+eb15vft2BaeFostqi2uGVJsuRaplnutrxuhVo5WaVYVVpds0atna0l1rutu6cRp7lOk06rntZnw7Dxtsm2qbcZsOXYBtuutm22fWFnYhdnt8Wuw+6TvZN9un2N/T0HDYfZDqsdWh1+c7RyFDpWOt6azpzuP33F9JbpL2dYzxDP2DPjthPLKcRpnVOb00dnF2e5c4PziIuJS4LLLpc+Lpsbxt3IveRKdPVxXeF60vWdm7Obwu2o26/uNu5p7ofcn8w0nymeWTNz0MPIQ+BR5dE/C5+VMGvfrH5PQ0+BZ7XnIy9jL5FXrdewt6V3qvdh7xc+9j5yn+M+4zw33jLeWV/MN8C3yLfLT8Nvnl+F30N/I/9k/3r/0QCngCUBZwOJgUGBWwL7+Hp8Ib+OPzrbZfay2e1BjKC5QRVBj4KtguXBrSFoyOyQrSH355jOkc5pDoVQfujW0Adh5mGLw34MJ4WHhVeGP45wiFga0TGXNXfR3ENz30T6RJZE3ptnMU85ry1KNSo+qi5qPNo3ujS6P8YuZlnM1VidWElsSxw5LiquNm5svt/87fOH4p3iC+N7F5gvyF1weaHOwvSFpxapLhIsOpZATIhOOJTwQRAqqBaMJfITdyWOCnnCHcJnIi/RNtGI2ENcKh5O8kgqTXqS7JG8NXkkxTOlLOW5hCepkLxMDUzdmzqeFpp2IG0yPTq9MYOSkZBxQqohTZO2Z+pn5mZ2y6xlhbL+xW6Lty8elQfJa7OQrAVZLQq2QqboVFoo1yoHsmdlV2a/zYnKOZarnivN7cyzytuQN5zvn//tEsIS4ZK2pYZLVy0dWOa9rGo5sjxxedsK4xUFK4ZWBqw8uIq2Km3VT6vtV5eufr0mek1rgV7ByoLBtQFr6wtVCuWFfevc1+1dT1gvWd+1YfqGnRs+FYmKrhTbF5cVf9go3HjlG4dvyr+Z3JS0qavEuWTPZtJm6ebeLZ5bDpaql+aXDm4N2dq0Dd9WtO319kXbL5fNKNu7g7ZDuaO/PLi8ZafJzs07P1SkVPRU+lQ27tLdtWHX+G7R7ht7vPY07NXbW7z3/T7JvttVAVVN1WbVZftJ+7P3P66Jqun4lvttXa1ObXHtxwPSA/0HIw6217nU1R3SPVRSj9Yr60cOxx++/p3vdy0NNg1VjZzG4iNwRHnk6fcJ3/ceDTradox7rOEH0x92HWcdL2pCmvKaRptTmvtbYlu6T8w+0dbq3nr8R9sfD5w0PFl5SvNUyWna6YLTk2fyz4ydlZ19fi753GDborZ752PO32oPb++6EHTh0kX/i+c7vDvOXPK4dPKy2+UTV7hXmq86X23qdOo8/pPTT8e7nLuarrlca7nuer21e2b36RueN87d9L158Rb/1tWeOT3dvfN6b/fF9/XfFt1+cif9zsu72Xcn7q28T7xf9EDtQdlD3YfVP1v+3Njv3H9qwHeg89HcR/cGhYPP/pH1jw9DBY+Zj8uGDYbrnjg+OTniP3L96fynQ89kzyaeF/6i/suuFxYvfvjV69fO0ZjRoZfyl5O/bXyl/erA6xmv28bCxh6+yXgzMV70VvvtwXfcdx3vo98PT+R8IH8o/2j5sfVT0Kf7kxmTk/8EA5jz/GMzLdsAAAAgY0hSTQAAeiUAAICDAAD5/wAAgOkAAHUwAADqYAAAOpgAABdvkl/FRgAAAlBJREFUeNqkld9LU2EYxz9HjLVNmZ5YETQslKzlDGeoxExzw4u6CSsOCEPDGOum7vsrkqJGEBVBMKirupUuLAhCgqngIAMDbf7adB7nzjnv2enGRGQ/sj13L+/Dh+/7fp/3+0qWZVGplKgcAIjH0p8r9db8C6ync3Cy2x+a/AuuCghEQr0KA4HbAJGqgEpUluUGd7jJ085pjw+X61hYicpyNQpHr4dGkLCQgFDgJkC4GmDE3x5E3V4gq/7E7+uveOyaMsft6/IHW512F7n8Mur2EnXORrxnO73lzCmnMNLXcwNNy6DrOXQjx05+ja6OIMDYoYBKVHbLjSeGm06dJ5NNohs5NE1lKfWNZo8Xp6N+tJQ5pRSGg4EhJCCvZdE0FVVdIbOxgC628LVeKmlObQngPX9bP6vpBKmVKVbXkuTzOYQh2Mqu03Kmja/fP40B4xUVKlF5wN9+pcVmszGTfEVqObEHMwyT38uzyC43J497fMXMqSk6Km2X+bU4QW57E8Mw92CGIRDCJLOxyLnmi0XNkfaHgxKV3Q67c+XB3YeARMEssKWmSMzGMQyBt/U2DrubQsFCFzpv3j9GN7SGeCy9WeoOdbNg8jL+FCwLC7h2dYj6uiaO1NaTVXU+TrwAoFRGSQfjS4nKLqBldxnouND9qLdrENMsMPHlA3PziTvA9O7+j/3qigIPhsNRm3195NZ9hBC8fjeOMIUjHkvv/NdbjsfS6by283Z+YY65+QTCFE/KwcrN4f56NpOcGtYNDeB5pWbpEF/AZjyWnq7U+2cAKl0Lc3MDShAAAAAASUVORK5CYII=","Jeweler":"data:image/png;base64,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","Leatherworker":"data:image/png;base64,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","Scribe":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAAN1wAADdcBQiibeAAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAAMHSURBVDiNndRPSBRRHAfw7/zb2d3aXcf956YVWFqaEBVR2aFC3AorCBIRguoQQR2i6A8dgi7doktdgi4dwyiK/lChhSWFHRIsSbOWddd2151cx52d2Zmd96ZLRqml+T394L3fhx/vPR6DBecSG4j0rvd4vPvB2Mtjg7cPAgD/v4w/0lJX5vOeZPnhltqaRmdNwzZ/d+f9ROzn+rzB0NK9UY/XdzkSWbJsR1NzsLamjvmc0DGSNmCamjW1b04wVLlni8fru1Hf0FC1c9ceSZLKYdvA54SGkbQBgacwdKV7TtC3rEVyM8yJ6upVp9sPHpYkqRwsYwOwEUsZSGRMAED66ztVlnNX/wn6K3c1eV2e65Pq5IrWtjYhFCwDyxA4BIp4ykLqewmU2hB50x768KIrl3nc/1cwHI6GKMN3hELBEmwby5eGwLIUbqeFcYViVLahFSlE3kJv161UJq8e+r1/BugNBC+IDt4ZCvvNrY0bBNFhwyVa0IsEH4YU8vzhXSud+MJQ2+wjtnVqIv5o4vd+dprHCBxz4Py5E65I2B+INjdikduCwFMMjjhQQhm3dvN+sXr1Rs7Bc2QsXuidPtAfYDgcDYYrAlxVlYSd0U3cYjfg5C0MxJxQdYqCTqCMjxE5O0r1onkPeGn9EywxXEAq93CiQFFZ4cVit4VYygNVJzAMA8TMEo6OaRzyfQZr35yOzThD1hISmXSWiAKBKBAMJXxQChQFnaJk5jHwvtsa7H+raKbZpmSe5WYD/5hQlh/kJ/NqyS0SjOVc0AwOBZ2AEg0DfT0T6cTAHaNA1iiZZ7HZsBkTAq2cYZhsTikimQaSo1+Mrq5X+W/JWE9Wls9kk0+H/wbNCtbWMxd3N68vP3LsSrxolq6pBa1PcjGvh4efGHNBM8AlK/ZtragoO84yIGpBPzsae9ABAN/nK01P3dr2T71veuyGde1JYPt/f2tT+XUpgsAJnS/7i5ZBbs72vuYbZqqoqW/NcBwrf6J0HT52mAsFualCdK90quPWUS1+T18oBgA/ALikUiwR/hAeAAAAAElFTkSuQmCC","Tailor":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAACXBIWXMAAAsTAAALEwEAmpwYAAAKT2lDQ1BQaG90b3Nob3AgSUNDIHByb2ZpbGUAAHjanVNnVFPpFj333vRCS4iAlEtvUhUIIFJCi4AUkSYqIQkQSoghodkVUcERRUUEG8igiAOOjoCMFVEsDIoK2AfkIaKOg6OIisr74Xuja9a89+bN/rXXPues852zzwfACAyWSDNRNYAMqUIeEeCDx8TG4eQuQIEKJHAAEAizZCFz/SMBAPh+PDwrIsAHvgABeNMLCADATZvAMByH/w/qQplcAYCEAcB0kThLCIAUAEB6jkKmAEBGAYCdmCZTAKAEAGDLY2LjAFAtAGAnf+bTAICd+Jl7AQBblCEVAaCRACATZYhEAGg7AKzPVopFAFgwABRmS8Q5ANgtADBJV2ZIALC3AMDOEAuyAAgMADBRiIUpAAR7AGDIIyN4AISZABRG8lc88SuuEOcqAAB4mbI8uSQ5RYFbCC1xB1dXLh4ozkkXKxQ2YQJhmkAuwnmZGTKBNA/g88wAAKCRFRHgg/P9eM4Ors7ONo62Dl8t6r8G/yJiYuP+5c+rcEAAAOF0ftH+LC+zGoA7BoBt/qIl7gRoXgugdfeLZrIPQLUAoOnaV/Nw+H48PEWhkLnZ2eXk5NhKxEJbYcpXff5nwl/AV/1s+X48/Pf14L7iJIEyXYFHBPjgwsz0TKUcz5IJhGLc5o9H/LcL//wd0yLESWK5WCoU41EScY5EmozzMqUiiUKSKcUl0v9k4t8s+wM+3zUAsGo+AXuRLahdYwP2SycQWHTA4vcAAPK7b8HUKAgDgGiD4c93/+8//UegJQCAZkmScQAAXkQkLlTKsz/HCAAARKCBKrBBG/TBGCzABhzBBdzBC/xgNoRCJMTCQhBCCmSAHHJgKayCQiiGzbAdKmAv1EAdNMBRaIaTcA4uwlW4Dj1wD/phCJ7BKLyBCQRByAgTYSHaiAFiilgjjggXmYX4IcFIBBKLJCDJiBRRIkuRNUgxUopUIFVIHfI9cgI5h1xGupE7yAAygvyGvEcxlIGyUT3UDLVDuag3GoRGogvQZHQxmo8WoJvQcrQaPYw2oefQq2gP2o8+Q8cwwOgYBzPEbDAuxsNCsTgsCZNjy7EirAyrxhqwVqwDu4n1Y8+xdwQSgUXACTYEd0IgYR5BSFhMWE7YSKggHCQ0EdoJNwkDhFHCJyKTqEu0JroR+cQYYjIxh1hILCPWEo8TLxB7iEPENyQSiUMyJ7mQAkmxpFTSEtJG0m5SI+ksqZs0SBojk8naZGuyBzmULCAryIXkneTD5DPkG+Qh8lsKnWJAcaT4U+IoUspqShnlEOU05QZlmDJBVaOaUt2ooVQRNY9aQq2htlKvUYeoEzR1mjnNgxZJS6WtopXTGmgXaPdpr+h0uhHdlR5Ol9BX0svpR+iX6AP0dwwNhhWDx4hnKBmbGAcYZxl3GK+YTKYZ04sZx1QwNzHrmOeZD5lvVVgqtip8FZHKCpVKlSaVGyovVKmqpqreqgtV81XLVI+pXlN9rkZVM1PjqQnUlqtVqp1Q61MbU2epO6iHqmeob1Q/pH5Z/YkGWcNMw09DpFGgsV/jvMYgC2MZs3gsIWsNq4Z1gTXEJrHN2Xx2KruY/R27iz2qqaE5QzNKM1ezUvOUZj8H45hx+Jx0TgnnKKeX836K3hTvKeIpG6Y0TLkxZVxrqpaXllirSKtRq0frvTau7aedpr1Fu1n7gQ5Bx0onXCdHZ4/OBZ3nU9lT3acKpxZNPTr1ri6qa6UbobtEd79up+6Ynr5egJ5Mb6feeb3n+hx9L/1U/W36p/VHDFgGswwkBtsMzhg8xTVxbzwdL8fb8VFDXcNAQ6VhlWGX4YSRudE8o9VGjUYPjGnGXOMk423GbcajJgYmISZLTepN7ppSTbmmKaY7TDtMx83MzaLN1pk1mz0x1zLnm+eb15vft2BaeFostqi2uGVJsuRaplnutrxuhVo5WaVYVVpds0atna0l1rutu6cRp7lOk06rntZnw7Dxtsm2qbcZsOXYBtuutm22fWFnYhdnt8Wuw+6TvZN9un2N/T0HDYfZDqsdWh1+c7RyFDpWOt6azpzuP33F9JbpL2dYzxDP2DPjthPLKcRpnVOb00dnF2e5c4PziIuJS4LLLpc+Lpsbxt3IveRKdPVxXeF60vWdm7Obwu2o26/uNu5p7ofcn8w0nymeWTNz0MPIQ+BR5dE/C5+VMGvfrH5PQ0+BZ7XnIy9jL5FXrdewt6V3qvdh7xc+9j5yn+M+4zw33jLeWV/MN8C3yLfLT8Nvnl+F30N/I/9k/3r/0QCngCUBZwOJgUGBWwL7+Hp8Ib+OPzrbZfay2e1BjKC5QRVBj4KtguXBrSFoyOyQrSH355jOkc5pDoVQfujW0Adh5mGLw34MJ4WHhVeGP45wiFga0TGXNXfR3ENz30T6RJZE3ptnMU85ry1KNSo+qi5qPNo3ujS6P8YuZlnM1VidWElsSxw5LiquNm5svt/87fOH4p3iC+N7F5gvyF1weaHOwvSFpxapLhIsOpZATIhOOJTwQRAqqBaMJfITdyWOCnnCHcJnIi/RNtGI2ENcKh5O8kgqTXqS7JG8NXkkxTOlLOW5hCepkLxMDUzdmzqeFpp2IG0yPTq9MYOSkZBxQqohTZO2Z+pn5mZ2y6xlhbL+xW6Lty8elQfJa7OQrAVZLQq2QqboVFoo1yoHsmdlV2a/zYnKOZarnivN7cyzytuQN5zvn//tEsIS4ZK2pYZLVy0dWOa9rGo5sjxxedsK4xUFK4ZWBqw8uIq2Km3VT6vtV5eufr0mek1rgV7ByoLBtQFr6wtVCuWFfevc1+1dT1gvWd+1YfqGnRs+FYmKrhTbF5cVf9go3HjlG4dvyr+Z3JS0qavEuWTPZtJm6ebeLZ5bDpaql+aXDm4N2dq0Dd9WtO319kXbL5fNKNu7g7ZDuaO/PLi8ZafJzs07P1SkVPRU+lQ27tLdtWHX+G7R7ht7vPY07NXbW7z3/T7JvttVAVVN1WbVZftJ+7P3P66Jqun4lvttXa1ObXHtxwPSA/0HIw6217nU1R3SPVRSj9Yr60cOxx++/p3vdy0NNg1VjZzG4iNwRHnk6fcJ3/ceDTradox7rOEH0x92HWcdL2pCmvKaRptTmvtbYlu6T8w+0dbq3nr8R9sfD5w0PFl5SvNUyWna6YLTk2fyz4ydlZ19fi753GDborZ752PO32oPb++6EHTh0kX/i+c7vDvOXPK4dPKy2+UTV7hXmq86X23qdOo8/pPTT8e7nLuarrlca7nuer21e2b36RueN87d9L158Rb/1tWeOT3dvfN6b/fF9/XfFt1+cif9zsu72Xcn7q28T7xf9EDtQdlD3YfVP1v+3Njv3H9qwHeg89HcR/cGhYPP/pH1jw9DBY+Zj8uGDYbrnjg+OTniP3L96fynQ89kzyaeF/6i/suuFxYvfvjV69fO0ZjRoZfyl5O/bXyl/erA6xmv28bCxh6+yXgzMV70VvvtwXfcdx3vo98PT+R8IH8o/2j5sfVT0Kf7kxmTk/8EA5jz/GMzLdsAAAAgY0hSTQAAeiUAAICDAAD5/wAAgOkAAHUwAADqYAAAOpgAABdvkl/FRgAAA0RJREFUeNqclFtMU3ccx789l7ZUemghcmm9TBjqJsLcRKPTqBFDJF6SswdIGi85GjFLDG/zZU973F62uBlRUxQ9TrwcDGQbQapB4w0HkyiIgIymtFAiUssKp+f23wsY51oFv0///B8++fz/v+//byKE4O3wHsHmzsmuy0h3bjeIQcbGIk3D4XC5JHon8Z4wiTbz83L/5HeWLXPnZFMGIfAHAmXXGpvaABS8D0glsNuyelXhYoqmqJ9P14SPn6oZoSiKKiz49CPeI5R8iOGS9HQnEwyNTPX2PT8MAEPBYZHjUhkA7g8B9g+PjGpbN22wDQz6fzWIjvVrVlvPXKiTAVyfPoUrJyurBSBuWVHujI9H9kuidxQATImG8s233w0eEvYudnCpMAwCX+udyT9afOdrq49V8h7BtTQ/t5/fUZbCsgxevHiJS/UN6th4ZIEkekepRNr9fw+urbtaryiKikAwhNv37j+srT5WCQBZ8+dLu0q3pTT7WqPVNedCT572xPidZSxnt9ckHAoASKI33NXT+8ute21yRroTLMsW8x4hi/cILpqhi2EyITAc8p/48Qd3d09fnOPsoGm6ICkQAGQ5fvRh+19mhmawrvgLiyONG+TsqX1L85aoGU4nbBbroor9lRG3K5vp6e0jqqreT9rD6ZChYCg2Mhq2FxV8QhetWE4TQhCd+AexWAwH9lSkRScm4B8Kor6xaUrT9a+TAnmPUGIxmy9+tnIFO89mAwhBY1NL/NGTLt3QDVU3DCvLMroSV8xWq8Wn6fpeSfSO/Q/IewSHLSXl/EK368uKr3Y7HGkcQAg6Oh+js6v7N1mOH5FEb2imOjPrhD3kPUImwzADxZ8XWUu3bqYJIbh+8xYp2bTBNDklQ9f18JuARLD/AC1mc3fV4YPzHA4OzTdaye27DzQA2LhuLYs5hJq227fs4zwLwzI4XXvhVVv7I59uGDkURcmKoiBR+d/59BiaLrTbUy3f/3Q8pmnaHkn0NgJA+b5D0zAyN0MCaB2dj69ompY5A3vdHUIQiU6oiqIOzNrwcu2po0nLCIJnvc8nZz6GOf+Hb6fh9+bolCw3SKK3c9aGycKyzN0Bf+DZpbMnq2Z7h/8OAMgVd5HdNNwsAAAAAElFTkSuQmCC","Weaponsmith":"data:image/png;base64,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"};
+
+const WIKI_API = 'https://wiki.guildwars2.com/api.php';
+const GW2 = 'https://api.guildwars2.com/v2';
+const API_SCHEMA = '2022-03-23T19:00:00.000Z';
+const TOKEN_ID = 110611;
+const MAX_DEPTH = 6;
+const DAY = 864e5;
+const DAILY_LIMITED = new Set(['Lump of Mithrillium', 'Spool of Silk Weaving Thread', 'Spool of Thick Elonian Cord', 'Glob of Elder Spirit Residue']);
+// Fixed vendor prices for account-bound inputs (checked on the wiki 2026-12-09):
+// Tactician Deathstrider, Cathedral of Glorious Victory: 1 Obsidian Shard for 2,100 Karma.
+const VENDOR_PRICES = { 19925: { currency: 'Karma', amount: 2100, vendor: 'Tactician Deathstrider' } };
+// Starting values (gold per unit, in copper) used until you type your own.
+const DEFAULT_VALUES = { cur: { Karma: 0 } };
+const WIKI_QUERY ='[[Sells item::Monumental Token]]|?Has vendor|?Has item quantity|?Has item cost|?Has availability|limit=200';
+
+// ---------- state ----------
+const S = {
+  rows: [], rowsSource: '', rowsTime: 0,
+  ids: {},            // name -> item id
+  currencies: {},     // id -> {name, icon}
+  currencyByName: {}, // name -> id
+  items: {},          // id -> {name, icon, flags, type}
+  recipesByOutput: {},// item id -> [recipe]
+  prices: {}, pricesTime: 0,
+  values: load('mt.values', {}),
+  set: Object.assign({ n: 10, mode: 'instant', craft: true, daily: true, flat: true, disc: {} }, load('mt.settings', {})),
+};
+
+// ---------- utils ----------
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+function esc(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+const $ = id => document.getElementById(id);
+function status(msg, err) { const el = $('status'); el.textContent = msg; el.className = err ? 'err' : ''; }
+
+async function getJSON(url, { allow404 = false } = {}) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 25000);
+  try {
+    let r;
+    try { r = await fetch(url, { signal: ctl.signal }); }
+    catch (e) { throw new Error(e.name === 'AbortError' ? `${new URL(url).host} didn't answer within 25 seconds` : `couldn't reach ${new URL(url).host} (${e.message})`); }
+    if (allow404 && r.status === 404) return [];
+    if (!r.ok) throw new Error(`${r.status} ${r.statusText} from ${new URL(url).host}`);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+function chunk(a, n) { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; }
+async function pool(tasks, n) {
+  const res = []; let i = 0;
+  async function worker() { while (i < tasks.length) { const k = i++; res[k] = await tasks[k](); } }
+  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, worker));
+  return res;
+}
+function coin(c) {
+  if (c == null || !isFinite(c)) return '—';
+  c = Math.round(c); const neg = c < 0; c = Math.abs(c);
+  const g = Math.floor(c / 10000), s = Math.floor(c % 10000 / 100), cc = c % 100;
+  let h = '';
+  if (g) h += `<span class="g">${g.toLocaleString()}<i>g</i></span> `;
+  if (s || (g && cc)) h += `<span class="s">${s}<i>s</i></span> `;
+  if (cc || !h) h += `<span class="c">${cc}<i>c</i></span>`;
+  return (neg ? '−' : '') + h.trim();
+}
+function icon(url) { return url ? `<img class="ico" src="${esc(url)}" alt="" loading="lazy">` : ''; }
+function discIcon(d) {
+  const src = (typeof DISC_ICONS !== 'undefined') && DISC_ICONS[d];
+  return src ? `<img class="disc" src="${src}" alt="${esc(d)}" title="${esc(d)}">` : `<span class="disc-txt">${esc(d)}</span>`;
+}
+function discIcons(list) { return list.map(discIcon).join(''); }
+function itemLabel(id) { const it = S.items[id]; return it ? `${icon(it.icon)}${esc(it.name)}` : `item ${id}`; }
+function isBound(id) { const f = (S.items[id] || {}).flags || []; return f.includes('AccountBound') || f.includes('SoulbindOnAcquire') || f.includes('NoSell'); }
+
+// ---------- vendor rows (wiki) ----------
+function parseWikiRows(json) {
+  const res = (json.query || {}).results;
+  if (!res) throw new Error('wiki answer had no results' + (json.error ? ': ' + JSON.stringify(json.error).slice(0, 200) : ''));
+  return Object.entries(res).map(([k, v]) => {
+    const p = v.printouts;
+    return {
+      id: k.split('#')[1] || k,
+      vendor: (p['Has vendor'][0] || {}).fulltext || '',
+      qty: p['Has item quantity'][0] || 1,
+      avail: p['Has availability'][0] || '',
+      costs: p['Has item cost'].map(c => [c['Has item currency'].item[0], parseInt(c['Has item value'].item[0], 10)]),
+    };
+  });
+}
+async function loadRows(force) {
+  const cached = load('mt.rows', null);
+  if (!force && cached && Date.now() - cached.time < DAY) { Object.assign(S, { rows: cached.rows, rowsSource: 'wiki (cached)', rowsTime: cached.time }); return; }
+  try {
+    status('Asking the wiki for Coordinator Genni\'s rows…');
+    const url = `${WIKI_API}?action=ask&format=json&origin=*&query=${encodeURIComponent(WIKI_QUERY)}`;
+    const rows = parseWikiRows(await getJSON(url));
+    if (!rows.length) throw new Error('wiki returned 0 rows');
+    save('mt.rows', { rows, time: Date.now() });
+    Object.assign(S, { rows, rowsSource: 'wiki (live)', rowsTime: Date.now() });
+  } catch (e) {
+    if (cached) Object.assign(S, { rows: cached.rows, rowsSource: `wiki (cached; refresh failed: ${e.message})`, rowsTime: cached.time });
+    else Object.assign(S, { rows: SNAPSHOT_ROWS, rowsSource: `built-in snapshot (wiki failed: ${e.message})`, rowsTime: Date.parse(SNAPSHOT_DATE) });
+  }
+}
+
+// ---------- names -> ids ----------
+async function resolveNames() {
+  const cur = load('mt.currencies', null);
+  let list = cur && Date.now() - cur.time < 7 * DAY ? cur.list : null;
+  if (!list) { list = await getJSON(`${GW2}/currencies?ids=all`); save('mt.currencies', { list, time: Date.now() }); }
+  for (const c of list) { S.currencies[c.id] = { name: c.name, icon: c.icon }; S.currencyByName[c.name] = c.id; }
+  S.currencyByName['Coin'] = 1;
+
+  const extra = load('mt.ids', {});
+  Object.assign(S.ids, BUILTIN_IDS, extra);
+  const names = new Set();
+  for (const r of S.rows) for (const [nm] of r.costs) if (!(nm in S.currencyByName) && !(nm in S.ids)) names.add(nm);
+  const unknown = [...names];
+  // Small sequential lookups (10 names each); stop at the first error.
+  for (const part of chunk(unknown, 10)) {
+    status(`Looking up ${part.length} new item name(s) on the wiki…`);
+    const q = `[[Has context::Item]][[Has canonical name::${part.join('||')}]]|?Has game id|?Has canonical name|limit=50`;
+    try {
+      const j = await getJSON(`${WIKI_API}?action=ask&format=json&origin=*&query=${encodeURIComponent(q)}`);
+      if (j.error || !j.query) throw new Error('wiki error');
+      for (const [k, v] of Object.entries(j.query.results)) {
+        const id = v.printouts['Has game id'][0];
+        if (id) { S.ids[k] = id; extra[k] = id; const cn = v.printouts['Has canonical name'][0]; if (cn) { S.ids[cn] = id; extra[cn] = id; } }
+      }
+      save('mt.ids', extra);
+    } catch (e) { break; }
+  }
+}
+
+// ---------- recipe graph (GW2 API) ----------
+async function buildGraph() {
+  const rc = load('mt.recipes', {});      // id -> {t, list}
+  const seen = new Set(); let frontier = [];
+  for (const r of S.rows) for (const [nm] of r.costs) { const id = S.ids[nm]; if (id && !seen.has(id)) { seen.add(id); frontier.push(id); } }
+  seen.add(TOKEN_ID);
+  for (let depth = 0; depth < MAX_DEPTH && frontier.length; depth++) {
+    const need = frontier.filter(id => !(rc[id] && Date.now() - rc[id].t < 7 * DAY));
+    let done = 0;
+    status(`Loading recipes (level ${depth + 1}): ${need.length} lookups…`);
+    const searched = await pool(need.map(id => async () => {
+      const ids = await getJSON(`${GW2}/recipes/search?output=${id}`);
+      status(`Loading recipes (level ${depth + 1}): ${++done}/${need.length}`);
+      return [id, ids];
+    }), 6);
+    const recipeIds = []; const map = {};
+    for (const [id, ids] of searched) { map[id] = ids; recipeIds.push(...ids); }
+    const recipes = {};
+    for (const part of chunk([...new Set(recipeIds)], 200)) {
+      for (const r of await getJSON(`${GW2}/recipes?v=${API_SCHEMA}&ids=${part.join(',')}`)) recipes[r.id] = r;
+    }
+    for (const [id, ids] of Object.entries(map)) rc[id] = { t: Date.now(), list: ids.map(i => recipes[i]).filter(Boolean) };
+    const next = [];
+    for (const id of frontier) {
+      const list = rc[id].list;
+      S.recipesByOutput[id] = list;
+      for (const r of list) for (const ing of r.ingredients) {
+        const iid = ing.id ?? ing.item_id; const type = ing.type || 'Item';
+        if (type === 'Item' && !seen.has(iid)) { seen.add(iid); next.push(iid); }
+      }
+    }
+    frontier = next;
+  }
+  // anything left in frontier at max depth: no recipes considered
+  for (const id of frontier) S.recipesByOutput[id] = S.recipesByOutput[id] || [];
+  save('mt.recipes', rc);
+
+  // item details
+  seen.delete(TOKEN_ID);
+  const ic = load('mt.items', {});
+  const allIds = [...seen, TOKEN_ID];
+  const missing = allIds.filter(id => !(ic[id] && Date.now() - ic[id].t < 7 * DAY));
+  for (const part of chunk(missing, 200)) {
+    for (const it of await getJSON(`${GW2}/items?ids=${part.join(',')}`, { allow404: true }))
+      ic[it.id] = { t: Date.now(), name: it.name, icon: it.icon, flags: it.flags || [], type: it.type };
+  }
+  save('mt.items', ic);
+  for (const id of allIds) if (ic[id]) S.items[id] = ic[id];
+  S.graphIds = [...seen];
+}
+
+async function loadPrices() {
+  status('Loading trading post prices…');
+  const ids = S.graphIds;
+  // /v2/commerce/prices gives the best buy order and lowest sell listing (with quantities) in one small request.
+  // The full order books (/v2/commerce/listings) were too slow to rely on (30 s+ for some items), so they're not used.
+  S.prices = {};
+  for (const part of chunk(ids, 200)) {
+    for (const p of await getJSON(`${GW2}/commerce/prices?ids=${part.join(',')}`, { allow404: true })) S.prices[p.id] = p;
+  }
+  S.pricesTime = Date.now();
+}
+
+// ---------- costing ----------
+let memo;
+function buyOption(id, qty) {
+  const p = S.prices[id]; if (!p) return null;
+  const m = S.set.mode;
+  if (m === 'instant') {
+    if (!p.sells || !p.sells.unit_price) return null;
+    const listed = p.sells.quantity || 0;
+    return { method: 'buy', label: 'buy now', total: p.sells.unit_price * qty, warn: listed < qty ? `only ${listed.toLocaleString()} listed in total` : '' };
+  }
+  if (!p.buys || !p.buys.unit_price) return null;
+  if (m === 'order') return { method: 'buy', label: 'buy order', total: p.buys.unit_price * qty };
+  return { method: 'buy', label: 'own stock (sell value)', total: Math.floor(p.buys.unit_price * 0.85) * qty };
+}
+function recipeAllowed(r) {
+  if (!S.set.craft) return false;
+  const discs = r.disciplines || [];
+  if (discs.length && !discs.some(d => S.set.disc[d] !== false)) return false;
+  if (!S.set.daily && DAILY_LIMITED.has((S.items[r.output_item_id] || {}).name)) return false;
+  return true;
+}
+// A craftable item is always costed from its inputs; your value only applies when no usable recipe exists
+// (e.g. crafting is switched off or its disciplines are unticked).
+function canCraft(id) { return (S.recipesByOutput[id] || []).some(recipeAllowed); }
+function valueOf(key) {
+  if (S.values[key] != null) return S.values[key];
+  if (key[0] === 'c') { const nm = (S.currencies[key.slice(1)] || {}).name; if (nm in DEFAULT_VALUES.cur) return DEFAULT_VALUES.cur[nm]; }
+  return null;
+}
+function costCurrency(id, qty) {
+  if (id === 1) return { kind: 'cur', id, qty, total: qty, best: { method: 'coin' } };
+  const v = valueOf('c' + id);
+  return { kind: 'cur', id, qty, total: v == null ? null : v * qty, best: v == null ? null : { method: 'value' } };
+}
+function costItem(id, qty, depth, stack) {
+  const key = id + ':' + qty;
+  if (memo.has(key)) return memo.get(key);
+  const opts = [];
+  const b = buyOption(id, qty); if (b) opts.push(b);
+  const v = S.values['i' + id];
+  const vp = VENDOR_PRICES[id];
+  if (vp) {
+    const cid = S.currencyByName[vp.currency];
+    const c = cid != null ? costCurrency(cid, vp.amount * qty) : { total: null };
+    opts.push({ method: 'vendor', label: `vendor: ${(vp.amount * qty).toLocaleString()} ${vp.currency.toLowerCase()} from ${vp.vendor}`, total: c.total, cur: cid, curQty: vp.amount * qty });
+  } else if (v != null && !canCraft(id)) opts.push({ method: 'value', label: 'your value', total: v * qty });
+  if (depth < MAX_DEPTH && !stack.includes(id)) {
+    for (const r of S.recipesByOutput[id] || []) {
+      if (!recipeAllowed(r)) continue;
+      const crafts = Math.ceil(qty / r.output_item_count);
+      const kids = []; let total = 0, ok = true;
+      for (const ing of r.ingredients) {
+        const iid = ing.id ?? ing.item_id, type = ing.type || 'Item', n = ing.count * crafts;
+        const c = type === 'Item' ? costItem(iid, n, depth + 1, [...stack, id])
+                : type === 'Currency' ? costCurrency(iid, n)
+                : { kind: 'other', label: `${type} ${iid}`, qty: n, total: null };
+        kids.push(c); if (c.total == null) ok = false; else total += c.total;
+      }
+      opts.push({ method: 'craft', label: `craft ×${crafts}`, recipe: r, crafts, made: crafts * r.output_item_count, total: ok ? total : null, children: kids });
+    }
+  }
+  const valid = opts.filter(o => o.total != null).sort((a, b) => a.total - b.total);
+  const node = { kind: 'item', id, qty, opts, best: valid[0] || null, total: valid[0] ? valid[0].total : null };
+  memo.set(key, node);
+  return node;
+}
+function collectFlags(node, f) {
+  if (!node) return f;
+  if (node.kind === 'item') {
+    const b = node.best;
+    if (!b) {
+      // report the root inputs that need a value, not every craftable item above them
+      const crafts = node.opts.filter(o => o.children);
+      if (!crafts.length) f.missing.add(node.id);
+      for (const o of crafts) o.children.forEach(k => collectFlags(k, f));
+      return f;
+    }
+    if (b.method === 'value') f.valued.add(node.id);
+    if (b.method === 'vendor' && b.cur != null) f.spend[b.cur] = (f.spend[b.cur] || 0) + b.curQty;
+    if (b.warn) f.thin.add(node.id);
+    if (b.method === 'craft') {
+      if (DAILY_LIMITED.has((S.items[node.id] || {}).name)) f.daily.add(node.id);
+      (b.recipe.disciplines || []).forEach(d => f.discs.add(d));
+      b.children.forEach(k => collectFlags(k, f));
+    }
+  } else if (node.kind === 'cur') {
+    if (node.id !== 1) f.spend[node.id] = (f.spend[node.id] || 0) + node.qty;
+    if (!node.best) f.missingCur.add(node.id); else if (node.best.method === 'value') f.valuedCur.add(node.id);
+  }
+  return f;
+}
+function computeRoutes() {
+  memo = new Map();
+  // dedupe identical rows
+  const groups = new Map(); let hidden = 0;
+  for (const r of S.rows) {
+    if (r.avail && r.avail !== 'Current') { hidden++; continue; }
+    const key = r.qty + '|' + JSON.stringify([...r.costs].sort());
+    if (groups.has(key)) groups.get(key).dups.push(r.id); else groups.set(key, { ...r, dups: [r.id] });
+  }
+  const routes = [];
+  for (const r of groups.values()) {
+    // Everything is priced for one purchase from Genni
+    const purchases = 1, tokens = r.qty;
+    const parts = []; let total = 0, ok = true; const unknown = [];
+    for (const [nm, val] of r.costs) {
+      const n = val * purchases; let node;
+      if (nm in S.currencyByName) node = costCurrency(S.currencyByName[nm], n);
+      else if (S.ids[nm]) node = costItem(S.ids[nm], n, 0, []);
+      else { node = { kind: 'unknown', name: nm, qty: n, total: null }; unknown.push(nm); }
+      parts.push(node); if (node.total == null) ok = false; else total += node.total;
+    }
+    const f = { missing: new Set(), valued: new Set(), thin: new Set(), daily: new Set(), discs: new Set(), missingCur: new Set(), valuedCur: new Set(), spend: {} };
+    parts.forEach(p => collectFlags(p, f));
+    routes.push({ row: r, purchases, tokens, parts, total: ok ? total : null, per: ok ? total / tokens : null, flags: f, unknown });
+  }
+  routes.sort((a, b) => (a.per == null) - (b.per == null) || (a.per ?? 0) - (b.per ?? 0) || a.row.id.localeCompare(b.row.id));
+  return { routes, hidden };
+}
+
+// ---------- rendering ----------
+function partLabel(p) {
+  if (p.kind === 'cur') {
+    if (p.id === 1) return coin(p.qty);
+    const c = S.currencies[p.id] || {}; return `${p.qty.toLocaleString()} × ${icon(c.icon)}${esc(c.name || 'currency ' + p.id)}`;
+  }
+  if (p.kind === 'unknown') return `${p.qty.toLocaleString()} × ${esc(p.name)} <span class="flag bad">unknown item</span>`;
+  if (p.kind === 'other') return `${p.qty.toLocaleString()} × ${esc(p.label)}`;
+  return `${p.qty.toLocaleString()} × ${itemLabel(p.id)}`;
+}
+// "14s 90c each · 29s 80c total" with the total in bold; a single item just shows the bold price
+function priceText(total, qty) {
+  if (total == null) return '—';
+  return qty > 1 ? `${coin(total / qty)} each · <b>${coin(total)}</b> total` : `<b>${coin(total)}</b>`;
+}
+// Prominent marker for a material that could be crafted: says which way the price assumes, and what the other way costs
+function methodBadge(node) {
+  if (node.kind !== 'item' || !node.best) return '';
+  const craft = node.opts.filter(o => o.method === 'craft');
+  if (!craft.length) return '';
+  const b = node.best, each = t => coin((t - b.total) / node.qty);
+  if (b.method === 'craft') {
+    const buy = node.opts.find(o => o.method === 'buy');
+    return `<div class="mbadge craft">🔨 CRAFTING this${buy ? `: buying costs ${each(buy.total)} more each` : ' (not on the trading post)'}</div>`;
+  }
+  const best = craft.filter(o => o.total != null).sort((x, y) => x.total - y.total)[0];
+  const how = b.method === 'value' ? 'USING YOUR VALUE' : S.set.mode === 'stock' ? 'FROM YOUR STOCK' : S.set.mode === 'order' ? 'BUYING (buy order)' : 'BUYING on the trading post';
+  return `<div class="mbadge buy">🛒 ${how}, not crafting${best ? `: crafting costs ${each(best.total)} more each` : ''}</div>`;
+}
+// Base materials: walk through every crafted step and add up what you actually buy or supply at the bottom
+function collectLeaves(node, acc) {
+  if (node.kind === 'item' && node.best && node.best.method === 'craft') { node.best.children.forEach(k => collectLeaves(k, acc)); return acc; }
+  if (node.kind === 'item' && !node.best) {
+    const craft = node.opts.find(o => o.children);   // unpriced craftable item: show the inputs that need a value
+    if (craft) { craft.children.forEach(k => collectLeaves(k, acc)); return acc; }
+  }
+  const key = node.kind === 'item' ? 'i' + node.id : node.kind === 'cur' ? 'c' + node.id : 'x' + (node.name || node.label);
+  const e = acc.get(key) || { node, qty: 0, total: 0, missing: false };
+  e.qty += node.qty;
+  if (node.total == null) e.missing = true; else e.total += node.total;
+  acc.set(key, e);
+  return acc;
+}
+function flatHTML(parts) {
+  const acc = new Map(); parts.forEach(p => collectLeaves(p, acc));
+  const list = [...acc.values()].sort((a, b) => (a.node.kind === 'cur' && a.node.id === 1 ? -1 : 0) - (b.node.kind === 'cur' && b.node.id === 1 ? -1 : 0) || b.total - a.total);
+  const isCoin = e => e.node.kind === 'cur' && e.node.id === 1;
+  const mats = list.filter(e => !isCoin(e));
+  const matLine = mats.length
+    ? `<li class="sumline matsum">Materials cost: ${mats.some(e => e.missing) ? '<span class="flag warn">needs values</span>' : `<b>${coin(mats.reduce((a, e) => a + e.total, 0))}</b>`}</li>` : '';
+  return list.filter(isCoin).map(e => `<li class="sumline">Coin fee: <b>${coin(e.qty)}</b></li>`).join('') + matLine + mats.map(e => {
+    const n = e.node;
+    const how = n.kind === 'item' && n.best ? esc(n.best.label) + ' ' : n.kind === 'cur' && n.best ? 'your value ' : '';
+    const price = e.missing ? '<span class="flag warn">needs a value</span>' : priceText(e.total, e.qty);
+    const warn = n.kind === 'item' && n.best && n.best.warn ? ` <span class="flag warn">${esc(n.best.warn)}</span>` : '';
+    return `<li>${partLabel({ ...n, qty: e.qty })} — ${how}${price}${warn}</li>`;
+  }).join('');
+}
+function treeHTML(node) {
+  if (node.kind === 'cur' && node.id === 1) return `<li>Coin fee: <b>${coin(node.qty)}</b></li>`;
+  if (node.kind !== 'item') return `<li>${partLabel(node)} —${node.total == null ? '<span class="flag warn">needs a value</span>' : coin(node.total)}</li>`;
+  const b = node.best;
+  let h = `<li>${partLabel(node)} — `;
+  h += b ? `${esc(b.label)} ${priceText(b.total, node.qty)}` : '<span class="flag warn">no price: needs a value</span>';
+  if (b && b.warn) h += ` <span class="flag warn">${esc(b.warn)}</span>`;
+  if (b && b.method === 'craft') {
+    const r = b.recipe;
+    h += ` <span class="alt">${discIcons(r.disciplines || [])} ${r.min_rating}${b.made > node.qty ? `, makes ${b.made}` : ''}</span>`;
+    if (DAILY_LIMITED.has((S.items[node.id] || {}).name)) h += ' <span class="flag warn">daily limit</span>';
+  }
+  const others = node.opts.filter(o => o !== b);
+  if (others.length) h += `<div class="alt">other options: ${others.map(o => `${esc(o.label)} ${o.total == null ? '(incomplete)' : (node.qty > 1 ? `${coin(o.total / node.qty)} each (${coin(o.total)} total)` : coin(o.total))}`).join(' · ')}</div>`;
+  const kids = b && b.method === 'craft' ? b.children : (!b ? (node.opts.find(o => o.children) || {}).children : null);
+  if (kids) h += `<ul class="tree">${kids.map(treeHTML).join('')}</ul>`;
+  return h + '</li>';
+}
+// Non-gold currencies a route spends (e.g. karma for Obsidian Shards), shown under the gold price.
+// Not used for sorting unless you give the currency a gold value, in which case it's already inside the gold figure.
+function spendHTML(spend, div, suffix = '') {
+  return Object.entries(spend).map(([id, amt]) => {
+    const c = S.currencies[id] || {}, v = valueOf('c' + id);
+    const n = Math.round(amt / div).toLocaleString();
+    const inGold = v != null && v > 0;
+    return `<div class="spend" title="${esc(c.name || 'currency')}${inGold ? ': already counted in the gold price at your value' : ': not counted in the gold price'}">${inGold ? 'incl. ' : '+ '}${n} ${c.icon ? `<img class="cur" src="${esc(c.icon)}" alt="${esc(c.name || '')}">` : esc(c.name || '')}${suffix}</div>`;
+  }).join('');
+}
+function render() {
+  const { routes, hidden } = computeRoutes();
+  const coinOnly = routes.find(r => r.row.costs.length === 1 && r.row.costs[0][0] === 'Coin');
+  const base = coinOnly ? coinOnly.per : null;
+  let h = `<table><thead><tr><th>#</th><th>You pay Genni</th><th class="num">You get</th><th class="num">Cost per token</th><th class="num" title="Everything you pay for one purchase: the coin fee plus the materials">Cost per purchase</th><th>Notes</th></tr></thead><tbody>`;
+  let rank = 0;
+  for (const r of routes) {
+    const priced = r.per != null; if (priced) rank++;
+    const cls = priced ? (rank === 1 ? 'best' : '') : 'na';
+    const pay = [...r.row.costs].sort((a, b) => (b[0] === 'Coin') - (a[0] === 'Coin')).map(([nm, v]) => {
+      if (nm === 'Coin') return coin(v);
+      const id = S.ids[nm];
+      return `${v.toLocaleString()} × ${id ? itemLabel(id) : esc(nm)}`;
+    }).join(' + ');
+    const tokImg = S.tokenIcon ? `<img class="tok" src="${esc(S.tokenIcon)}" alt="Monumental Token">` : 'token';
+    const gets = `<span class="gets${r.row.qty > 1 ? ' multi' : ''}" title="Each purchase gives ${r.row.qty} Monumental Token${r.row.qty > 1 ? 's' : ''}"><b>${r.row.qty}</b> × ${tokImg}</span>`;
+    const f = r.flags, flags = [];
+    if (priced && base != null && r.row !== coinOnly.row) {
+      const d = base - r.per;
+      flags.push(d > 0 ? `<span class="flag good">saves ${coin(d)}/token vs 3g route</span>` : `<span class="flag">costs ${coin(-d)} more than 3g route</span>`);
+    }
+    for (const id of f.missing) flags.push(`<span class="flag warn">needs value: ${esc((S.items[id] || {}).name || id)}</span>`);
+    for (const id of f.missingCur) flags.push(`<span class="flag warn">needs value: ${esc((S.currencies[id] || {}).name || id)}</span>`);
+    for (const id of f.valued) flags.push(`<span class="flag">uses your value: ${esc(S.items[id].name)}</span>`);
+    for (const id of f.valuedCur) flags.push(`<span class="flag">uses your value: ${esc(S.currencies[id].name)}</span>`);
+    for (const id of f.thin) flags.push(`<span class="flag warn">thin supply: ${esc(S.items[id].name)}</span>`);
+    if (f.discs.size) flags.push(`<span class="flag discs" title="Crafted by any of: ${esc([...f.discs].join(', '))}">crafts ${discIcons([...f.discs].sort())}</span>`);
+    if (r.row.dups.length > 1) flags.push(`<span class="flag bad" title="Identical rows on the wiki: ${esc(r.row.dups.join(', '))}">listed ${r.row.dups.length}× on wiki (likely a wiki typo)</span>`);
+    const daily = [...f.daily].map(id => S.items[id].name);
+    const dailyBadge = daily.length
+      ? `<div class="daily" title="This price assumes crafting ${esc(daily.join(', '))}, which can only be crafted once per day per account.">⏱ DAILY LIMIT: ${esc(daily.join(', '))}, 1 craft per day</div>` : '';
+    const mbadges = r.parts.map(methodBadge).join('');
+    h += `<tr class="${cls}${daily.length ? ' dailyrow' : ''}"><td>${priced ? rank : '–'}</td><td>${pay}${mbadges}${dailyBadge}
+      <details><summary>${S.set.flat ? 'base materials' : 'full breakdown'}</summary><ul class="tree">${S.set.flat ? flatHTML(r.parts) : r.parts.map(treeHTML).join('')}</ul></details></td>
+      <td class="num">${gets}</td><td class="num"><b>${coin(r.per)}</b>${r.per != null ? ' <span class="ea">ea.</span>' : ''}${spendHTML(f.spend, r.tokens, ' <span class="ea">ea.</span>')}</td><td class="num">${coin(r.total)}${spendHTML(f.spend, 1)}</td><td>${flags.join('')}</td></tr>`;
+  }
+  h += '</tbody></table>';
+  if (hidden) h += `<p class="note">${hidden} historical row(s) hidden.</p>`;
+  $('results').innerHTML = h;
+  $('resTitle').textContent = `Routes, cheapest first (${routes.filter(r => r.per != null).length} priced, ${routes.filter(r => r.per == null).length} need a value)`;
+  renderValues(routes);
+}
+function renderValues(routes) {
+  // items in the graph with no trading post price, plus non-coin currencies in recipes/costs
+  const needed = new Set(), neededCur = new Set();
+  routes.forEach(r => { r.flags.missing.forEach(i => needed.add(i)); r.flags.missingCur.forEach(i => neededCur.add(i)); });
+  const ids = S.graphIds.filter(id => !S.prices[id] && S.items[id] && !canCraft(id) && !VENDOR_PRICES[id]);
+  const curs = new Set();
+  for (const list of Object.values(S.recipesByOutput)) for (const r of list) for (const ing of r.ingredients) if (ing.type === 'Currency' && ing.id !== 1) curs.add(ing.id);
+  for (const r of S.rows) for (const [nm] of r.costs) if (nm !== 'Coin' && nm in S.currencyByName) curs.add(S.currencyByName[nm]);
+  for (const [iid, vp] of Object.entries(VENDOR_PRICES)) if (S.graphIds.includes(+iid) && vp.currency in S.currencyByName) curs.add(S.currencyByName[vp.currency]);
+  const entries = [
+    ...ids.map(id => ({ key: 'i' + id, name: S.items[id].name, ic: S.items[id].icon, need: needed.has(id),
+      hint: (S.recipesByOutput[id] || []).length ? 'craftable, but crafting it is switched off' : (isBound(id) ? 'account bound' : 'not on TP') })),
+    ...[...curs].map(id => {
+      const name = (S.currencies[id] || {}).name || 'currency ' + id;
+      const uses = Object.entries(VENDOR_PRICES).filter(([, vp]) => vp.currency === name)
+        .map(([iid, vp]) => `${(S.items[iid] || {}).name || 'item ' + iid}: ${vp.amount.toLocaleString()} each`);
+      return { key: 'c' + id, name, ic: (S.currencies[id] || {}).icon, need: neededCur.has(id), hint: uses.length ? `prices ${uses.join(', ')}` : 'currency' };
+    }),
+  ].sort((a, b) => b.need - a.need || a.name.localeCompare(b.name));
+  if (!entries.length) { $('valCard').hidden = true; return; }
+  $('valCard').hidden = false;
+  const box = $('vals');
+  // keep focus while typing: only rebuild when the set of entries changes
+  const sig = entries.map(e => e.key).sort().join(',');
+  if (box.dataset.sig === sig) {
+    for (const e of entries) { const inp = box.querySelector(`input[data-key="${e.key}"]`); if (inp) inp.parentElement.classList.toggle('need', e.need); }
+    return;
+  }
+  box.dataset.sig = sig;
+  box.innerHTML = entries.map(e => {
+    const v = valueOf(e.key);
+    return `<div class="val${e.need ? ' need' : ''}"><span class="nm">${icon(e.ic)}${esc(e.name)} <span class="alt">${esc(e.hint)}</span></span>
+      <input type="number" min="0" step="0.0001" placeholder="gold each" data-key="${e.key}" value="${v == null ? '' : v / 10000}"></div>`;
+  }).join('');
+}
+
+// ---------- wiring ----------
+function readSettings() {
+  S.set.mode = $('mode').value;
+  S.set.craft = $('allowCraft').checked;
+  S.set.daily = $('allowDaily').checked;
+  S.set.flat = $('flat').checked;
+  document.querySelectorAll('#discs input').forEach(cb => S.set.disc[cb.value] = cb.checked);
+  save('mt.settings', S.set);
+}
+function renderDiscs() {
+  const all = new Set();
+  for (const list of Object.values(S.recipesByOutput)) for (const r of list) (r.disciplines || []).forEach(d => all.add(d));
+  $('discs').innerHTML = [...all].sort().map(d => `<label><input type="checkbox" value="${esc(d)}" ${S.set.disc[d] === false ? '' : 'checked'}> ${discIcon(d)} ${esc(d)}</label>`).join('') || '<small>none needed</small>';
+}
+function describeStatus() {
+  const age = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 120 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+  status(`Vendor rows: ${S.rows.length} from ${S.rowsSource}, ${S.rowsSource.startsWith('built-in') ? 'dated ' + SNAPSHOT_DATE : age(S.rowsTime)}.\nPrices: GW2 API, ${age(S.pricesTime)} (${Object.keys(S.prices).length} tradable items in the tree).`);
+}
+async function run({ forceWiki = false, pricesOnly = false } = {}) {
+  const btns = ['btnPrices', 'btnWiki', 'btnClear'].map($); btns.forEach(b => b.disabled = true);
+  try {
+    if (!pricesOnly) {
+      await loadRows(forceWiki);
+      await resolveNames();
+      await buildGraph();
+      renderDiscs();
+    }
+    await loadPrices();
+    render();
+    describeStatus();
+  } catch (e) {
+    status('Stopped: ' + e.message + '\nNothing was retried. Check your connection, then press a refresh button.', true);
+  } finally { btns.forEach(b => b.disabled = false); }
+}
+
+$('snapDate').textContent = SNAPSHOT_DATE;
+$('mode').value = S.set.mode; $('allowCraft').checked = S.set.craft; $('allowDaily').checked = S.set.daily; $('flat').checked = S.set.flat;
+for (const id of ['allowCraft', 'allowDaily', 'flat']) $(id).addEventListener('change', () => { readSettings(); if (S.graphIds) render(); });
+$('mode').addEventListener('change', () => { readSettings(); if (S.graphIds && S.pricesTime) render(); });
+$('discs').addEventListener('change', () => { readSettings(); render(); });
+$('vals').addEventListener('input', e => {
+  const k = e.target.dataset.key; if (!k) return;
+  const s = e.target.value.trim();
+  if (s === '' || isNaN(+s) || +s < 0) delete S.values[k]; else S.values[k] = Math.round(+s * 10000);
+  save('mt.values', S.values); render();
+});
+$('btnPrices').onclick = () => run({ pricesOnly: !!S.graphIds });
+$('btnWiki').onclick = () => run({ forceWiki: true });
+$('btnClear').onclick = () => { localStorage.removeItem('mt.recipes'); localStorage.removeItem('mt.items'); S.recipesByOutput = {}; run(); };
+getJSON(`${GW2}/items/${TOKEN_ID}`).then(it => {
+  const im = $('tokIcon'); im.src = it.icon; im.hidden = false;
+  S.tokenIcon = it.icon; if (S.graphIds && S.pricesTime) render();
+}).catch(() => {});
+run();
+</script>
+</body>
+</html>
