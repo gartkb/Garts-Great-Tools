@@ -2,13 +2,20 @@
   "source_type": "event",
   "id": "1581515766535159809",
   "label": "Where in the World is Saint Nix?",
-  "last_updated": "2026-12-13T03:40:07.934910+00:00",
+  "last_updated": "2026-12-13T06:15:43.949884+00:00",
   "expires_at": null,
-  "text_representation": "**Interest List:**\n\n```\n1.<399023487773048833> Nix (NixNovis.1409) 🚹,     📧\n```",
+  "text_representation": "**Interest List:**\n\n```\n1.<399023487773048833> Nix (NixNovis.1409) 🚹,     📧\n2.<734971332089085984> Visceral.2796 🚺 🍬🍪,        📧\n```",
   "roster": [
     {
       "discord_id": "399023487773048833",
       "nickname": "Nix (NixNovis.1409) 🚹",
+      "emojis": [
+        "📧"
+      ]
+    },
+    {
+      "discord_id": "734971332089085984",
+      "nickname": "Visceral.2796 🚺 🍬🍪",
       "emojis": [
         "📧"
       ]
@@ -19,6 +26,14 @@
       "timestamp": "2026-12-13T03:39:02.265348+00:00",
       "discord_id": "399023487773048833",
       "nickname": "Nix (NixNovis.1409) 🚹",
+      "action": "interested",
+      "source": "event_interest",
+      "emoji": null
+    },
+    {
+      "timestamp": "2026-12-13T06:14:38.186730+00:00",
+      "discord_id": "734971332089085984",
+      "nickname": "Visceral.2796 🚺 🍬🍪",
       "action": "interested",
       "source": "event_interest",
       "emoji": null
