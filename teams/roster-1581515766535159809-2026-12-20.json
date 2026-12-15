@@ -2,9 +2,9 @@
   "source_type": "event",
   "id": "1581515766535159809",
   "label": "Where in the World is Saint Nix?",
-  "last_updated": "2026-12-13T20:26:20.482755+00:00",
+  "last_updated": "2026-12-15T07:45:58.239893+00:00",
   "expires_at": null,
-  "text_representation": "**Interest List:**\n\n```\n1.<311402609099407361> lazy.dude (Lazy.3918) 🚹,   📧\n2.<734971332089085984> Visceral.2796 🚺 🍬🍪,        📧\n3.<399023487773048833> 💎 Nix (NixNovis.1409) 🚹,   📧\n```",
+  "text_representation": "**Interest List:**\n\n```\n1.<311402609099407361> lazy.dude (Lazy.3918) 🚹,       📧\n2.<734971332089085984> Visceral.2796 🚺 🍬🍬🍪🍪,          📧\n3.<399023487773048833> 💎 Nix (NixNovis.1409) 🚹,       📧\n4.<1184189909737681019> 🚥 Zoli (zoli.5129) 🔱 🔰 🌠 🎅🛷🛷🛷🛷🎁💌,📧\n```",
   "roster": [
     {
       "discord_id": "311402609099407361",
@@ -22,7 +22,14 @@
     },
     {
       "discord_id": "734971332089085984",
-      "nickname": "Visceral.2796 🚺 🍬🍪",
+      "nickname": "Visceral.2796 🚺 🍬🍬🍪🍪",
+      "emojis": [
+        "📧"
+      ]
+    },
+    {
+      "discord_id": "1184189909737681019",
+      "nickname": "🚥 Zoli (zoli.5129) 🔱 🔰 🌠 🎅🛷🛷🛷🛷🎁💌",
       "emojis": [
         "📧"
       ]
@@ -49,6 +56,14 @@
       "timestamp": "2026-12-13T20:25:14.360960+00:00",
       "discord_id": "311402609099407361",
       "nickname": "lazy.dude (Lazy.3918) 🚹",
+      "action": "interested",
+      "source": "event_interest",
+      "emoji": null
+    },
+    {
+      "timestamp": "2026-12-15T07:44:52.260661+00:00",
+      "discord_id": "1184189909737681019",
+      "nickname": "🚥 Zoli (zoli.5129) 🔱 🔰 🌠 🎅🛷🛷🛷🛷🎁💌",
       "action": "interested",
       "source": "event_interest",
       "emoji": null
