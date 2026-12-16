@@ -1,0 +1,27 @@
+{
+  "source_type": "event",
+  "id": "1582457794781778051",
+  "label": "Wing 1 Training Run",
+  "last_updated": "2026-12-16T03:02:45.804650+00:00",
+  "expires_at": null,
+  "text_representation": "**Interest List:**\n\n```\n1.<150689866592681984> Ark (Arklight.8916) 🚹,     👍\n```",
+  "roster": [
+    {
+      "discord_id": "150689866592681984",
+      "nickname": "Ark (Arklight.8916) 🚹",
+      "emojis": [
+        "👍"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "timestamp": "2026-12-16T03:01:39.584332+00:00",
+      "discord_id": "150689866592681984",
+      "nickname": "Ark (Arklight.8916) 🚹",
+      "action": "reacted",
+      "source": "post_reaction",
+      "emoji": "👍"
+    }
+  ]
+}
