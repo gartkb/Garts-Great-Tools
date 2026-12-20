@@ -2,9 +2,9 @@
   "source_type": "event",
   "id": "1581515766535159809",
   "label": "Where in the World is Saint Nix?",
-  "last_updated": "2026-12-20T04:02:44.542100+00:00",
+  "last_updated": "2026-12-20T04:11:30.993136+00:00",
   "expires_at": null,
-  "text_representation": "**Interest List:**\n\n```\n1. <372154014877483018> Boo (Boolet.2968) 🚹 🍬,         📧\n2. <476861323087708174> driftwing.8473 🚹,              📧\n3. <311402609099407361> lazy.dude (Lazy.3918) 🚹,       📧\n4. <285292506017562624> NettNett_ (NettNett.6571),     📧\n5. <344480812508643342> Ozurlen (Ozurlen V.8563) 🚹 🦌🦌🍬🍬🍪,📧\n6. <125844063176884224> phyn1x (Pheonix.4160) 🚹,       📧\n7. <689843398546292764> Rockish007 (Rockish.8065) 🚹,   📧\n8. <269455660847071232> Sangyi (Murcielago.3570) 🚹,    📧\n9. <411260184036638721> Torrid (Segwee.4781 ) 🚺 🍬,     📧\n10.<198877291856527360> Ven (Larquin.5237) 🌀 🦌🦌🍬🎄💌🍪,   📧\n11.<734971332089085984> Visceral.2796 🚺 🦌🛷🎁🍪🍪,         📧\n12.<399023487773048833> 💎 Nix (NixNovis.1409) 🚹,       📧\n13.<798211339365384212> 💫 Kavish.8593🌠 🔱 🎅🍬🍬🎄💌🍪🍪,      📧\n14.<718665407522799637> 💫 Pol (Pol.2146) 🚺 🦌🍬🍬🍪,       📧\n15.<200420800514359297> 💫 🔎 Fedster (dfedster.1408),   📧\n16.<194850327923654657> 💫 🕵 Kai.9231 🦌🦌🍬,              📧\n17.<1184189909737681019> 🚥 Zoli (zoli.5129) 🔱 🔰 🌠 🎅🛷🛷🛷🛷🎁💌,📧\n```",
+  "text_representation": "**Interest List:**\n\n```\n1. <372154014877483018> Boo (Boolet.2968) 🚹 🍬,         📧\n2. <476861323087708174> driftwing.8473 🚹,              📧\n3. <311402609099407361> lazy.dude (Lazy.3918) 🚹,       📧\n4. <285292506017562624> NettNett_ (NettNett.6571),     📧\n5. <344480812508643342> Ozurlen (Ozurlen V.8563) 🚹 🦌🦌🍬🍬🍪,📧\n6. <125844063176884224> phyn1x (Pheonix.4160) 🚹,       📧\n7. <689843398546292764> Rockish007 (Rockish.8065) 🚹,   📧\n8. <269455660847071232> Sangyi (Murcielago.3570) 🚹,    📧\n9. <411260184036638721> Torrid (Segwee.4781 ) 🚺 🍬,     📧\n10.<198877291856527360> Ven (Larquin.5237) 🌀 🦌🦌🍬🎄💌🍪,   📧\n11.<734971332089085984> Visceral.2796 🚺 🦌🛷🎁🍪🍪,         📧\n12.<399023487773048833> 💎 Nix (NixNovis.1409) 🚹,       📧\n13.<798211339365384212> 💫 Kavish.8593🌠 🔱 🎅🍬🍬🎄💌🍪🍪,      📧\n14.<718665407522799637> 💫 Pol (Pol.2146) 🚺 🦌🍬🍬🍪,       📧\n15.<200420800514359297> 💫 🔎 Fedster (dfedster.1408),   📧\n16.<194850327923654657> 💫 🕵 Kai.9231 🦌🦌🍬,              📧\n17.<197888702163320832> 🚥 Mrs Bunnicorn (Ezzy.5264) 🍬🍬🍪,📧\n18.<1184189909737681019> 🚥 Zoli (zoli.5129) 🔱 🔰 🌠 🎅🛷🛷🛷🛷🎁💌,📧\n```",
   "roster": [
     {
       "discord_id": "125844063176884224",
@@ -16,6 +16,13 @@
     {
       "discord_id": "194850327923654657",
       "nickname": "💫 🕵 Kai.9231 🦌🦌🍬",
+      "emojis": [
+        "📧"
+      ]
+    },
+    {
+      "discord_id": "197888702163320832",
+      "nickname": "🚥 Mrs Bunnicorn (Ezzy.5264) 🍬🍬🍪",
       "emojis": [
         "📧"
       ]
@@ -259,6 +266,14 @@
       "timestamp": "2026-12-20T04:01:38.621590+00:00",
       "discord_id": "372154014877483018",
       "nickname": "Boo (Boolet.2968) 🚹 🍬",
+      "action": "interested",
+      "source": "event_interest",
+      "emoji": null
+    },
+    {
+      "timestamp": "2026-12-20T04:10:24.799366+00:00",
+      "discord_id": "197888702163320832",
+      "nickname": "🚥 Mrs Bunnicorn (Ezzy.5264) 🍬🍬🍪",
       "action": "interested",
       "source": "event_interest",
       "emoji": null
