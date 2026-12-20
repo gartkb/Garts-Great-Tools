@@ -2,9 +2,9 @@
   "source_type": "event",
   "id": "1581515766535159809",
   "label": "Where in the World is Saint Nix?",
-  "last_updated": "2026-12-20T17:27:40.621331+00:00",
+  "last_updated": "2026-12-20T18:59:11.341126+00:00",
   "expires_at": null,
-  "text_representation": "**Interest List:**\n\n```\n1. <372154014877483018> Boo (Boolet.2968) 🚹 🍬,         📧\n2. <122459890529730560> Danny (dclh.6834) 🚹,           📧\n3. <476861323087708174> driftwing.8473 🚹,              📧\n4. <311402609099407361> lazy.dude (Lazy.3918) 🚹,       📧\n5. <920070206527770685> LocoPolako (LocoPolako.5264 ) 🚹,📧\n6. <793933907384205342> mike.1890,                     📧\n7. <285292506017562624> NettNett_ (NettNett.6571) 🦌,   📧\n8. <344480812508643342> Ozurlen (Ozurlen V.8563) 🚹 🦌🦌🍬🍬🍪,📧\n9. <125844063176884224> phyn1x (Pheonix.4160) 🚹,       📧\n10.<689843398546292764> Rockish007 (Rockish.8065) 🚹,   📧\n11.<269455660847071232> Sangyi (Murcielago.3570) 🚹,    📧\n12.<411260184036638721> Torrid (Segwee.4781 ) 🚺 🍬,     📧\n13.<190647894808723456> Vasko (VaskoPrime.4061) 🚹,     📧\n14.<198877291856527360> Ven (Larquin.5237) 🌀 🦌🦌🍬🎄💌🍪,   📧\n15.<734971332089085984> Visceral.2796 🚺 🦌🛷🎁🍪🍪,         📧\n16.<670714519349231617> ⛓️Wyrmcast (HiddenHand.2694),  📧\n17.<399023487773048833> 💎 Nix (NixNovis.1409) 🚹,       📧\n18.<798211339365384212> 💫 Kavish.8593🌠 🔱 🎅🍬🍬🎄💌🍪🍪,      📧\n19.<718665407522799637> 💫 Pol (Pol.2146) 🚺 🦌🍬🍬🍪,       📧\n20.<200420800514359297> 💫 🔎 Fedster (dfedster.1408),   📧\n21.<194850327923654657> 💫 🕵 Kai.9231 🦌🦌🍬,              📧\n22.<197888702163320832> 🚥 Mrs Bunnicorn (Ezzy.5264) 🍬🍬🍪,📧\n23.<1184189909737681019> 🚥 Zoli (zoli.5129) 🔱 🔰 🌠 🎅🛷🛷🛷🛷🎁💌,📧\n```",
+  "text_representation": "**Interest List:**\n\n```\n1. <372154014877483018> Boo (Boolet.2968) 🚹 🍬,         📧\n2. <122459890529730560> Danny (dclh.6834) 🚹,           📧\n3. <476861323087708174> driftwing.8473 🚹,              📧\n4. <311402609099407361> lazy.dude (Lazy.3918) 🚹,       📧\n5. <920070206527770685> LocoPolako (LocoPolako.5264 ) 🚹,📧\n6. <793933907384205342> mike.1890,                     📧\n7. <285292506017562624> NettNett_ (NettNett.6571) 🦌,   📧\n8. <344480812508643342> Ozurlen (Ozurlen V.8563) 🚹 🦌🦌🍬🍬🍪,📧\n9. <125844063176884224> phyn1x (Pheonix.4160) 🚹,       📧\n10.<689843398546292764> Rockish007 (Rockish.8065) 🚹,   📧\n11.<269455660847071232> Sangyi (Murcielago.3570) 🚹,    📧\n12.<411260184036638721> Torrid (Segwee.4781 ) 🚺 🍬,     📧\n13.<190647894808723456> Vasko (VaskoPrime.4061) 🚹,     📧\n14.<198877291856527360> Ven (Larquin.5237) 🌀 🦌🦌🍬🎄💌🍪,   📧\n15.<734971332089085984> Visceral.2796 🚺 🦌🛷🎁🍪🍪,         📧\n16.<670714519349231617> ⛓️Wyrmcast (HiddenHand.2694),  📧\n17.<399023487773048833> 💎 Nix (NixNovis.1409) 🚹,       📧\n18.<798211339365384212> 💫 Kavish.8593🌠 🔱 🎅🍬🍬🎄💌🍪🍪,      📧\n19.<718665407522799637> 💫 Pol (Pol.2146) 🚺 🦌🍬🍬🍪,       📧\n20.<200420800514359297> 💫 🔎 Fedster (dfedster.1408),   📧\n21.<194850327923654657> 💫 🕵 Kai.9231 🦌🦌🍬,              📧\n22.<596875174700122122> 💫Gartner Kinderboom.5019,      📧\n23.<197888702163320832> 🚥 Mrs Bunnicorn (Ezzy.5264) 🍬🍬🍪,📧\n24.<1184189909737681019> 🚥 Zoli (zoli.5129) 🔱 🔰 🌠 🎅🛷🛷🛷🛷🎁💌,📧\n```",
   "roster": [
     {
       "discord_id": "122459890529730560",
@@ -107,6 +107,13 @@
     {
       "discord_id": "476861323087708174",
       "nickname": "driftwing.8473 🚹",
+      "emojis": [
+        "📧"
+      ]
+    },
+    {
+      "discord_id": "596875174700122122",
+      "nickname": "💫Gartner Kinderboom.5019",
       "emojis": [
         "📧"
       ]
@@ -349,6 +356,14 @@
       "timestamp": "2026-12-20T17:26:33.690313+00:00",
       "discord_id": "122459890529730560",
       "nickname": "Danny (dclh.6834) 🚹",
+      "action": "interested",
+      "source": "event_interest",
+      "emoji": null
+    },
+    {
+      "timestamp": "2026-12-20T18:58:04.503551+00:00",
+      "discord_id": "596875174700122122",
+      "nickname": "💫Gartner Kinderboom.5019",
       "action": "interested",
       "source": "event_interest",
       "emoji": null
