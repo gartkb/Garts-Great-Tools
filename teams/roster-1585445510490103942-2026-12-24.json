@@ -1,0 +1,27 @@
+{
+  "source_type": "event",
+  "id": "1585445510490103942",
+  "label": "Path of Fire (Wings 5 - 7) Bosses",
+  "last_updated": "2026-12-24T01:44:03.604011+00:00",
+  "expires_at": null,
+  "text_representation": "**Interest List:**\n\n```\n1.<596875174700122122> 💫Gartner Kinderboom.5019,  👍\n```",
+  "roster": [
+    {
+      "discord_id": "596875174700122122",
+      "nickname": "💫Gartner Kinderboom.5019",
+      "emojis": [
+        "👍"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "timestamp": "2026-12-24T01:42:57.649823+00:00",
+      "discord_id": "596875174700122122",
+      "nickname": "💫Gartner Kinderboom.5019",
+      "action": "reacted",
+      "source": "post_reaction",
+      "emoji": "👍"
+    }
+  ]
+}
