@@ -194,7 +194,7 @@
     <div id="tab-stash" class="tab-content active">
         <div class="filter-bar">
             <div class="filter-group">
-                <input type="text" id="stash-search" class="filter-input" placeholder="Search stash items..." oninput="applyStashFilter()">
+                <input type="text" id="stash-search" class="filter-input" placeholder="Search stash items..." oninput="filterStashSoon()">
             </div>
             <div class="filter-group">
                 <label class="filter-label">
@@ -202,9 +202,9 @@
                 </label>
             </div>
             <div class="filter-group value-controls" id="value-controls" style="display:none;">
-                <input type="text" id="val-min" class="filter-input value-input" placeholder="Min (e.g. 5g)" oninput="applyStashFilter()" title="Amounts: 5 = 5 gold, 2.5 = 2g 50s, or text like 2g 50s / 30s / 75c">
+                <input type="text" id="val-min" class="filter-input value-input" placeholder="Min (e.g. 5g)" oninput="filterStashSoon()" title="Amounts: 5 = 5 gold, 2.5 = 2g 50s, or text like 2g 50s / 30s / 75c">
                 <span class="value-sep">to</span>
-                <input type="text" id="val-max" class="filter-input value-input" placeholder="Max (e.g. 2g 50s)" oninput="applyStashFilter()" title="Amounts: 5 = 5 gold, 2.5 = 2g 50s, or text like 2g 50s / 30s / 75c">
+                <input type="text" id="val-max" class="filter-input value-input" placeholder="Max (e.g. 2g 50s)" oninput="filterStashSoon()" title="Amounts: 5 = 5 gold, 2.5 = 2g 50s, or text like 2g 50s / 30s / 75c">
                 <select id="val-mode" class="filter-input" onchange="applyStashFilter()" title="Which value to show, filter and sort by">
                     <option value="stack" selected>Stack total</option>
                     <option value="unit">Per unit</option>
@@ -229,7 +229,7 @@
     <div id="tab-consumables" class="tab-content">
         <div class="filter-bar">
             <div class="filter-group">
-                <input type="text" id="storage-search" class="filter-input" placeholder="Search names..." oninput="applyStorageFilter()">
+                <input type="text" id="storage-search" class="filter-input" placeholder="Search names..." oninput="filterStorageSoon()">
             </div>
             <div class="filter-group">
                 <select id="storage-filter" class="filter-input" onchange="applyStorageFilter()">
@@ -279,7 +279,7 @@
     <div id="tab-roster" class="tab-content">
         <div class="filter-bar">
              <div class="filter-group">
-                <input type="text" id="roster-search" class="filter-input" placeholder="Search members..." oninput="applyRosterFilter()">
+                <input type="text" id="roster-search" class="filter-input" placeholder="Search members..." oninput="filterRosterSoon()">
                 <!-- Check Ranks Button -->
                 <button onclick="checkRanks()" style="margin-left: 5px; padding: 6px 12px; font-size: 0.9rem;">Check Ranks</button>
             </div>
@@ -294,7 +294,7 @@
     <div id="tab-log" class="tab-content">
         <div class="filter-bar">
             <div class="filter-group">
-                <input type="text" id="log-search" class="filter-input" placeholder="Search logs..." oninput="applyLogFilter()">
+                <input type="text" id="log-search" class="filter-input" placeholder="Search logs..." oninput="filterLogSoon()">
             </div>
             <div class="filter-group">
                 <select id="log-filter" class="filter-input" onchange="applyLogFilter()">
@@ -390,9 +390,21 @@
     let disabledGuilds = new Set();
     let allDiscoveredGuilds = [];
     let rosterSortState = { column: 'rank', asc: true };
+
+    // Loading and rendering state
+    const LIBRARY_KEY = 'gw2_dash_library_v1';
+    const LIBRARY_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // re-check for new game items weekly
+    const ALL_TABS = ['stash', 'consumables', 'wvw', 'roster', 'log'];
+    let activeTab = 'stash';
+    const dirtyTabs = new Set(ALL_TABS);
+    let libraryReady = false, libraryJob = null;
+    const pendingItems = new Map(); // item id -> request already on its way
+    let refreshRun = 0, guildsChecked = false, storageShowsEmpty = false;
+    let tooltipSlot = null, tooltipW = 0, tooltipH = 0;
     
     // NEW WvW Data
     let wvwMapCache = { na: null, eu: null };
+    const wvwMapJobs = { na: null, eu: null };
     const TEAM_NAMES = {
         "11001": "Moogooloo", "11002": "Rall's Rest", "11003": "Domain of Torment", "11004": "Yohlon Haven", 
         "11005": "Tombs of Drascir", "11006": "Hall of Judgment", "11007": "Throne of Balthazar", "11008": "Dwayna's Temple", 
@@ -416,6 +428,7 @@
         if(storedDisabled) try { disabledGuilds = new Set(JSON.parse(storedDisabled)); } catch(e) {}
 
         loadCache();
+        loadSavedLibrary();
         renderKeyList();
         if(apiKeys.length > 0) refreshData();
     });
@@ -516,7 +529,19 @@
         if(cached) { try { JSON.parse(cached).forEach(e => itemDetails.set(Number(e[0]), e[1])); } catch(e){} }
     }
     function saveCache() { try { localStorage.setItem('gw2_item_cache', JSON.stringify(Array.from(itemDetails.entries()))); } catch(e){} }
-    function clearCache() { localStorage.removeItem('gw2_item_cache'); itemDetails.clear(); alert("Cache cleared. Refreshing..."); location.reload(); }
+    // The upgrade library with item stats already linked. Saving it lets repeat visits skip the big downloads.
+    // An out-of-date copy is still used right away while a new one loads in the background.
+    function loadSavedLibrary() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(LIBRARY_KEY));
+            if(!saved || !Array.isArray(saved.upgrades) || saved.upgrades.length === 0) return;
+            upgradeDetails = new Map(saved.upgrades);
+            const age = Date.now() - saved.time;
+            libraryReady = age >= 0 && age < LIBRARY_MAX_AGE;
+        } catch(e) {}
+    }
+    function saveLibrary() { try { localStorage.setItem(LIBRARY_KEY, JSON.stringify({ time: Date.now(), upgrades: Array.from(upgradeDetails.entries()) })); } catch(e){} }
+    function clearCache() { localStorage.removeItem('gw2_item_cache'); localStorage.removeItem(LIBRARY_KEY); itemDetails.clear(); alert("Cache cleared. Refreshing..."); location.reload(); }
 
     // --- TOOLTIP ---
     function showTooltip(e, data) {
@@ -536,24 +561,48 @@
         }
         tooltipEl.innerHTML = `<div class="tt-head tt-rarity-${rarity}"><img src="${icon}" class="tt-icon"><div class="tt-title"><div class="tt-name">${name}</div><div class="tt-type">${type} ${rarity ? '• '+rarity : ''}</div></div></div>${stats ? `<div class="tt-stats">${stats}</div>` : ''}${desc ? `<div class="tt-desc">${desc}</div>` : ''}<div style="margin-top:5px;font-weight:bold;color:${count>0?'#2ecc71':'#7f8c8d'}">Count: ${count}</div>${priceHtml}`;
         tooltipEl.style.display = 'block';
+        tooltipW = tooltipEl.offsetWidth; tooltipH = tooltipEl.offsetHeight; // measure once, not on every mouse move
         moveTooltip(e);
     }
 
     function moveTooltip(e) {
-        if(tooltipEl.style.display === 'none') return;
-        const w = tooltipEl.offsetWidth, h = tooltipEl.offsetHeight, pad = 10;
+        const w = tooltipW, h = tooltipH, pad = 10;
         let left = e.clientX + pad, top = e.clientY + pad;
         if (left + w > window.innerWidth) left = e.clientX - w - pad;
         if (top + h > window.innerHeight) top = e.clientY - h - pad;
         tooltipEl.style.left = left + 'px'; tooltipEl.style.top = top + 'px';
     }
-    function hideTooltip() { tooltipEl.style.display = 'none'; }
+    function hideTooltip() { tooltipSlot = null; tooltipEl.style.display = 'none'; }
+
+    // One set of listeners for every slot. The tooltip is built when the mouse enters a slot, then only moved.
+    document.addEventListener('mouseover', e => {
+        const slot = e.target.closest('.item-slot');
+        if(slot === tooltipSlot) return;
+        if(slot && slot._tip) { tooltipSlot = slot; showTooltip(e, slot._tip); }
+        else if(tooltipSlot) hideTooltip();
+    });
+    document.addEventListener('mousemove', e => { if(tooltipSlot) moveTooltip(e); });
+    document.documentElement.addEventListener('mouseleave', hideTooltip);
+
+    // Waits for a short pause in typing before filtering
+    function debounce(fn, ms = 120) { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; }
+    const filterStashSoon = debounce(() => applyStashFilter());
+    const filterStorageSoon = debounce(() => applyStorageFilter());
+    const filterRosterSoon = debounce(() => applyRosterFilter());
+    const filterLogSoon = debounce(() => applyLogFilter());
 
     // --- DATA LOADING ---
+    // Guild data, item details and the upgrade library all load side by side. Nothing here waits for
+    // the library: vaults show first, then names, stats and prices fill in.
+    function chunkIds(ids) {
+        const chunks = [];
+        for(let i=0; i<ids.length; i+=200) chunks.push(ids.slice(i, i+200));
+        return chunks;
+    }
+
     async function loadItemNameMap() {
         if(nameToIdsMap.size > 0) return;
         try {
-            updateStatus("Downloading Item Database...");
             const res = await fetch(JSON_URL);
             if(!res.ok) throw new Error("Failed to load JSON");
             const json = await res.json();
@@ -565,19 +614,92 @@
         } catch(e) { console.error("JSON Error", e); }
     }
 
-    async function loadGlobalLibrary() {
-        if(upgradeDetails.size > 500) return;
-        updateStatus("Downloading global upgrade library...");
+    // Returns { library, complete }. complete is false if any part failed to download.
+    async function fetchUpgradeLibrary() {
+        const library = new Map();
+        let complete = true;
         try {
-            const allIds = await fetch(`${GW2_API}/guild/upgrades`).then(r=>r.json());
-            for(let i=0; i<allIds.length; i+=200) {
-                const chunk = allIds.slice(i, i+200);
-                const res = await fetch(`${GW2_API}/guild/upgrades?ids=${chunk.join(',')}`);
-                const data = await res.json();
-                data.forEach(u => upgradeDetails.set(u.id, { name: u.name, icon: u.icon, description: u.description, type: u.type }));
-                updateStatus(`Loading library... ${Math.min(i+200, allIds.length)}/${allIds.length}`);
-            }
-        } catch(e) {}
+            const idRes = await fetch(`${GW2_API}/guild/upgrades`);
+            if(!idRes.ok) throw new Error(`API returned status ${idRes.status}`);
+            const chunks = await Promise.all(chunkIds(await idRes.json()).map(async chunk => {
+                try {
+                    const res = await fetch(`${GW2_API}/guild/upgrades?ids=${chunk.join(',')}`);
+                    if(!res.ok) throw new Error(`API returned status ${res.status}`);
+                    return await res.json();
+                } catch(e) { console.error('Upgrade library error', e); complete = false; return []; }
+            }));
+            chunks.forEach(data => data.forEach(u => library.set(u.id, { name: u.name, icon: u.icon, description: u.description, type: u.type })));
+        } catch(e) { console.error('Upgrade library error', e); complete = false; }
+        return { library, complete: complete && library.size > 0 };
+    }
+
+    // Loads the library once and shares the result. With a fresh saved copy this does nothing at all.
+    function loadLibrary() {
+        if(libraryReady) return Promise.resolve();
+        if(!libraryJob) libraryJob = buildLibrary().catch(e => console.error('Library error', e)).finally(() => { libraryJob = null; });
+        return libraryJob;
+    }
+
+    async function buildLibrary() {
+        const nameMapJob = loadItemNameMap();
+        const { library, complete } = await fetchUpgradeLibrary();
+        // First visit: show names and icons straight away, stats are linked below.
+        if(upgradeDetails.size === 0 && library.size > 0) { upgradeDetails = library; invalidateTabs('consumables', 'log'); }
+
+        await nameMapJob;
+        const linked = await enrichLibraryWithStats(library);
+        const allGood = complete && linked && nameToIdsMap.size > 0;
+        // Never replace a good saved library with a partial download.
+        if(allGood || upgradeDetails === library) {
+            upgradeDetails = library;
+            invalidateTabs('consumables', 'log');
+        }
+        if(allGood) {
+            libraryReady = true;
+            saveLibrary();
+            nameToIdsMap.clear(); // only needed for linking; frees the memory
+        }
+    }
+
+    // Fetches any item details we don't have yet. Requests already on their way are shared, not repeated.
+    // Resolves to false if a request failed.
+    async function fetchItemDetails(ids) {
+        const jobs = new Set(), needed = [];
+        new Set(ids).forEach(id => {
+            const existing = itemDetails.get(id);
+            // If the name is missing or empty, force a fetch.
+            if(existing && existing.name) return;
+            if(pendingItems.has(id)) jobs.add(pendingItems.get(id)); else needed.push(id);
+        });
+        chunkIds(needed).forEach(chunk => {
+            const job = fetchItemChunk(chunk).finally(() => chunk.forEach(id => pendingItems.delete(id)));
+            chunk.forEach(id => pendingItems.set(id, job));
+            jobs.add(job);
+        });
+        const results = await Promise.all(jobs);
+        if(needed.length > 0) saveCache();
+        return results.every(ok => ok);
+    }
+
+    async function fetchItemChunk(chunk) {
+        try {
+            const res = await fetch(`${GW2_API}/items?ids=${chunk.join(',')}`);
+            if(res.status === 404) return true; // none of these items exist in the API
+            if(!res.ok) throw new Error(`API returned status ${res.status}`);
+            const items = await res.json();
+            items.forEach(item => {
+                itemDetails.set(item.id, {
+                    id: item.id,
+                    name: item.name,
+                    icon: item.icon,
+                    rarity: item.rarity,
+                    desc: item.description,
+                    details: item.details,
+                    type: item.type
+                });
+            });
+            return true;
+        } catch(e) { console.error('Item fetch error', e); return false; }
     }
 
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -585,13 +707,12 @@
     // Guild Upgrades share names with Items but are different API objects.
     // This function bridges the two APIs to get descriptions/icons/rarity.
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    async function enrichLibraryWithStats() {
-        updateStatus("Linking Upgrades to Game Items...");
+    async function enrichLibraryWithStats(library) {
         const itemIdsToFetch = new Set();
         const upgradeCandidates = new Map();
 
         // 1. For every upgrade, find possible Item IDs with the same name
-        upgradeDetails.forEach((u, uid) => {
+        library.forEach((u, uid) => {
             if(['Consumable', 'Decoration', 'Claimable'].includes(u.type)) {
                 const normName = u.name.trim().toLowerCase();
                 const possibleIds = nameToIdsMap.get(normName);
@@ -605,35 +726,13 @@
         });
 
         // 2. Fetch details for those possible item matches
-        if(itemIdsToFetch.size > 0) {
-            updateStatus(`Fetching stats for ${itemIdsToFetch.size} possible items...`);
-            const arr = Array.from(itemIdsToFetch);
-            for(let i=0; i<arr.length; i+=200) {
-                const chunk = arr.slice(i, i+200);
-                try {
-                    const res = await fetch(`${GW2_API}/items?ids=${chunk.join(',')}`);
-                    const items = await res.json();
-                    items.forEach(item => {
-                        itemDetails.set(item.id, {
-                            id: item.id,
-                            name: item.name,
-                            icon: item.icon,
-                            rarity: item.rarity,
-                            desc: item.description,
-                            details: item.details,
-                            type: item.type
-                        });
-                    });
-                } catch(e) {}
-            }
-            saveCache();
-        }
+        const complete = await fetchItemDetails(Array.from(itemIdsToFetch));
 
         // 3. Link the best item back to the upgrade
         // Sometimes a name matches multiple items (e.g. "Basic Table" might be a kit and a deco).
         // Preference: Ascended > Exotic, Consumable > Other.
         upgradeCandidates.forEach((candidates, upgradeId) => {
-            const u = upgradeDetails.get(upgradeId);
+            const u = library.get(upgradeId);
             let bestMatch = null;
             candidates.forEach(cid => {
                 const item = itemDetails.get(cid);
@@ -651,214 +750,209 @@
                 }
             }
         });
+        return complete;
     }
 
-    async function loadStashItemDetails(activeGuildIds) {
-        updateStatus("Analyzing Stash Contents...");
-        
-        const stashItemIds = new Set();
-        
-        // 1. Collect all IDs from Stash
-        activeGuildIds.forEach(gid => {
-            const g = guildData[gid];
-            if(g && g.stash) {
-                g.stash.forEach(tab => {
-                    if(tab.inventory) {
-                        tab.inventory.forEach(slot => {
-                            if(slot) stashItemIds.add(slot.id);
-                        });
-                    }
-                });
-            }
-        });
-
-        if(stashItemIds.size === 0) return;
-
-        // 2. Identify which ones need detail fetching
-        const idsToFetch = [];
-        stashItemIds.forEach(id => {
-            const existing = itemDetails.get(id);
-            // FIX: Check if name exists. If it's "undefined" or empty, force a fetch.
-            if(!existing || !existing.name) idsToFetch.push(id);
-        });
-
-        // 3. Bulk Fetch Item Details
-        if(idsToFetch.length > 0) {
-            updateStatus(`Fetching details for ${idsToFetch.length} stash items...`);
-            for(let i=0; i<idsToFetch.length; i+=200) {
-                const chunk = idsToFetch.slice(i, i+200);
-                try {
-                    const res = await fetch(`${GW2_API}/items?ids=${chunk.join(',')}`);
-                    const items = await res.json();
-                    items.forEach(item => {
-                        itemDetails.set(item.id, {
-                            id: item.id,
-                            name: item.name,
-                            icon: item.icon,
-                            rarity: item.rarity,
-                            desc: item.description,
-                            details: item.details,
-                            type: item.type
-                        });
-                    });
-                } catch(e) { console.error("Stash fetch error", e); }
-            }
-            saveCache();
-        }
-
-        // 4. Bulk Fetch Prices (Always fetch fresh prices for visible stash items)
-        updateStatus(`Fetching prices for ${stashItemIds.size} items...`);
-        const allIds = Array.from(stashItemIds);
-        for(let i=0; i<allIds.length; i+=200) {
-            const chunk = allIds.slice(i, i+200);
+    // Always fetches fresh prices. Items that can't be traded simply have no price.
+    async function fetchPrices(ids) {
+        await Promise.all(chunkIds(ids).map(async chunk => {
+            let prices = [];
             try {
                 const res = await fetch(`${GW2_API}/commerce/prices?ids=${chunk.join(',')}`);
-                if(res.ok) {
-                    const prices = await res.json();
-                    prices.forEach(p => {
-                        itemPrices.set(p.id, { buys: p.buys.unit_price, sells: p.sells.unit_price });
-                    });
-                }
+                if(res.ok) prices = await res.json();
             } catch(e) { /* Ignore commerce errors (some items are account bound) */ }
-        }
+            chunk.forEach(id => itemPrices.delete(id));
+            prices.forEach(p => itemPrices.set(p.id, { buys: p.buys.unit_price, sells: p.sells.unit_price }));
+        }));
+    }
+
+    function getLogItemIds(g) {
+        return (g.log || []).filter(e => (e.type === 'stash' || e.type === 'treasury') && e.item_id).map(e => e.item_id);
+    }
+
+    // Item details and prices for everything in these guilds' vaults and logs
+    async function loadItemData(guilds) {
+        const stashIds = new Set(), logIds = new Set();
+        guilds.forEach(g => {
+            (g.stash || []).forEach(tab => (tab.inventory || []).forEach(slot => { if(slot) stashIds.add(slot.id); }));
+            getLogItemIds(g).forEach(id => logIds.add(id));
+        });
+        await Promise.all([
+            fetchItemDetails([...stashIds, ...logIds]),
+            fetchPrices(Array.from(stashIds))
+        ]);
     }
 
     // --- WvW FETCH HELPER ---
-    async function getWvwMap(region) {
-        if(wvwMapCache[region]) return wvwMapCache[region];
-        const res = await fetch(`${GW2_API}/wvw/guilds/${region}`);
-        if(!res.ok) return null; // Graceful fail
-        const data = await res.json();
-        wvwMapCache[region] = data;
-        return data;
+    function getWvwMap(region) {
+        if(wvwMapCache[region]) return Promise.resolve(wvwMapCache[region]);
+        if(!wvwMapJobs[region]) {
+            wvwMapJobs[region] = (async () => {
+                try {
+                    const res = await fetch(`${GW2_API}/wvw/guilds/${region}`);
+                    if(!res.ok) return null; // Graceful fail
+                    return wvwMapCache[region] = await res.json();
+                } catch(e) { console.error('WvW error', e); return null; }
+                finally { wvwMapJobs[region] = null; }
+            })();
+        }
+        return wvwMapJobs[region];
+    }
+
+    // Finds every guild the API keys lead
+    async function discoverGuilds() {
+        const accounts = await Promise.all(apiKeys.map(async cred => {
+            try {
+                const res = await fetch(`${GW2_API}/account?access_token=${cred.key}`);
+                return res.ok ? { key: cred.key, info: await res.json() } : null;
+            } catch(e) { return null; }
+        }));
+        const guilds = new Map();
+        accounts.forEach(acc => {
+            if(!acc || !acc.info.guild_leader) return;
+            // Determine region for WvW (NA < 2000, EU > 2000)
+            const region = (acc.info.world < 2000) ? 'na' : 'eu';
+            acc.info.guild_leader.forEach(gid => {
+                if(!guilds.has(gid)) guilds.set(gid, { id: gid, key: acc.key, name: 'Loading...', tag: '...', region: region, loaded: false });
+            });
+        });
+        return Array.from(guilds.values());
+    }
+
+    async function loadGuildInfo(g) {
+        try {
+            const info = await fetch(`${GW2_API}/guild/${g.id}?access_token=${g.key}`).then(r => { if(!r.ok) throw new Error(); return r.json(); });
+            g.name = info.name;
+            g.tag = info.tag;
+        } catch(e) { g.name = "Unknown Guild"; }
+    }
+
+    async function loadGuildDetails(g) {
+        const get = async part => {
+            try {
+                const res = await fetch(`${GW2_API}/guild/${g.id}/${part}?access_token=${g.key}`);
+                return res.ok ? await res.json() : null;
+            } catch(e) { return null; }
+        };
+        const [stash, storage, roster, ranks, log] = await Promise.all(['stash', 'storage', 'members', 'ranks', 'log'].map(get));
+        g.stash = stash; g.stashError = !stash;
+        g.storage = storage || [];
+        g.roster = roster || [];
+        g.rankMap = {}; (ranks || []).forEach(r => { g.rankMap[r.id] = r.order; });
+        g.log = log || [];
+        g.loaded = true;
+    }
+
+    // Rebuilds the list of guilds on screen from what's loaded and not hidden
+    function showActiveGuilds() {
+        guildData = {};
+        allDiscoveredGuilds.forEach(g => { if(g.loaded && !disabledGuilds.has(g.id)) guildData[g.id] = g; });
+        populateDebugGuilds();
+        invalidateTabs(...ALL_TABS);
     }
 
     async function refreshData() {
+        const run = ++refreshRun; // a newer refresh makes this one stop
         try {
-            guildData = {}; allDiscoveredGuilds = []; itemPrices.clear();
-            await loadItemNameMap();
-            await loadGlobalLibrary();
-            const activeGuildIds = await fetchGuildData();
-            renderAll(); populateDebugGuilds();
-            
-            if(activeGuildIds && activeGuildIds.length > 0) {
-                await loadStashItemDetails(activeGuildIds);
-                renderAll(); 
-                await enrichLibraryWithStats();
-                updateStatus(''); renderAll(); 
-                // Load WvW tabs after main data
-                await renderWvwTab();
-            } else { updateStatus(''); }
+            const library = loadLibrary();
+            updateStatus('Loading guilds...');
+            const guilds = await discoverGuilds();
+            const active = guilds.filter(g => !disabledGuilds.has(g.id));
+            await Promise.all([...guilds.map(loadGuildInfo), ...active.map(loadGuildDetails)]);
+            if(run !== refreshRun) return;
+
+            allDiscoveredGuilds = guilds; guildsChecked = true;
+            renderGuildSelectionList();
+            showActiveGuilds();
+
+            updateStatus('Loading item details and prices...');
+            await loadItemData(active);
+            if(run !== refreshRun) return;
+            invalidateTabs('stash', 'log');
+
+            if(!libraryReady && libraryJob) updateStatus('Updating item library...');
+            await library;
+            if(run !== refreshRun) return;
+            updateStatus('');
+            await loadMissingGuilds(); // in case a guild was un-hidden while this was running
         } catch(e) {
+            if(run !== refreshRun) return;
             console.error('Refresh failed', e);
             updateStatus('Refresh failed: ' + (e && e.message ? e.message : e) + ' (see console)');
         }
     }
 
-    async function fetchGuildData() {
-        const potentialGuilds = new Map(); 
-        for(const cred of apiKeys) {
-            try {
-                const accRes = await fetch(`${GW2_API}/account?access_token=${cred.key}`);
-                if(!accRes.ok) continue;
-                const accInfo = await accRes.json();
-                
-                // Determine region for WvW (NA < 2000, EU > 2000)
-                const region = (accInfo.world < 2000) ? 'na' : 'eu';
-
-                if(accInfo.guild_leader) {
-                    accInfo.guild_leader.forEach(gid => {
-                        if(!potentialGuilds.has(gid)) {
-                            potentialGuilds.set(gid, { 
-                                id: gid, 
-                                key: cred.key, 
-                                name: 'Loading...', 
-                                tag: '...',
-                                region: region // Store region for WvW lookup
-                            });
-                        }
-                    });
-                }
-            } catch(e) {}
-        }
-
-        if(potentialGuilds.size === 0) {
-            document.getElementById('stash-grid').innerHTML = '<div class="error-box">No accessible guilds found.</div>';
-            renderGuildSelectionList();
-            return [];
-        }
-
-        const guildIds = Array.from(potentialGuilds.keys());
-        await Promise.all(guildIds.map(async (gid) => {
-            const g = potentialGuilds.get(gid);
-            const tokenStr = `?access_token=${g.key}`;
-            try {
-                const info = await fetch(`${GW2_API}/guild/${gid}${tokenStr}`).then(r=>r.json());
-                g.name = info.name;
-                g.tag = info.tag;
-            } catch(e) { g.name = "Unknown Guild"; }
-        }));
-
-        allDiscoveredGuilds = Array.from(potentialGuilds.values());
-        renderGuildSelectionList();
-        const activeGuildIds = guildIds.filter(gid => !disabledGuilds.has(gid));
-        if(activeGuildIds.length === 0) {
-             document.getElementById('stash-grid').innerHTML = '<div class="error-box">All guilds are hidden. Enable them in "Manage API".</div>';
-             return [];
-        }
-
-        await Promise.all(activeGuildIds.map(async (gid) => {
-            guildData[gid] = potentialGuilds.get(gid);
-            const g = guildData[gid];
-            const tokenStr = `?access_token=${g.key}`;
-            try {
-                try { g.stash = await fetch(`${GW2_API}/guild/${gid}/stash${tokenStr}`).then(r => { if(!r.ok) throw new Error(); return r.json(); }); } catch(err) { g.stashError = true; }
-                try { g.storage = await fetch(`${GW2_API}/guild/${gid}/storage${tokenStr}`).then(r => r.ok ? r.json() : []); } catch(e) {}
-                try { g.roster = await fetch(`${GW2_API}/guild/${gid}/members${tokenStr}`).then(r => r.ok ? r.json() : []); } catch(e) {}
-                try {
-                     const ranks = await fetch(`${GW2_API}/guild/${gid}/ranks${tokenStr}`).then(r => r.ok ? r.json() : []);
-                     g.rankMap = {}; ranks.forEach(r => { g.rankMap[r.id] = r.order; });
-                } catch(e) { g.rankMap = {}; }
-                try { g.log = await fetch(`${GW2_API}/guild/${gid}/log${tokenStr}`).then(r => r.ok ? r.json() : []); } catch(e) {}
-            } catch(e) {}
-        }));
-        return activeGuildIds;
+    // Loads only the guilds that are visible but have no data yet (just un-hidden)
+    async function loadMissingGuilds() {
+        const run = refreshRun;
+        const missing = allDiscoveredGuilds.filter(g => !g.loaded && !g.loading && !disabledGuilds.has(g.id));
+        if(missing.length === 0) return;
+        missing.forEach(g => { g.loading = true; });
+        updateStatus(`Loading ${missing.map(g => g.name).join(', ')}...`);
+        await Promise.all(missing.map(loadGuildDetails));
+        missing.forEach(g => { g.loading = false; });
+        if(run !== refreshRun) return;
+        showActiveGuilds();
+        await loadItemData(missing);
+        if(run !== refreshRun) return;
+        invalidateTabs('stash', 'log');
+        updateStatus('');
     }
 
     // --- UI RENDERING ---
-    function renderAll() {
-        const grids = ['stash-grid', 'consumables-grid', 'roster-grid', 'log-grid', 'wvw-grid'];
-        grids.forEach(id => document.getElementById(id).innerHTML = '');
-        
-        const activeGIDs = Object.keys(guildData);
-        if(activeGIDs.length === 0 && allDiscoveredGuilds.length > 0) return;
+    // Only the open tab is ever built. Changed data marks tabs as out of date; the open one is
+    // rebuilt immediately and the others when they are next opened.
+    function invalidateTabs(...ids) {
+        ids.forEach(id => dirtyTabs.add(id));
+        renderTabIfNeeded(activeTab);
+    }
 
-        activeGIDs.forEach(gid => {
-            const g = guildData[gid];
-            renderStashCard(g);
-            renderStorageCard(g);
-            renderRosterCard(g);
-            renderLogCard(g);
-        });
-        applyStorageFilter(); applyStashFilter(); applyRosterFilter(); applyLogFilter();
-        toggleStashValues();
+    function renderTabIfNeeded(id) {
+        if(!dirtyTabs.has(id)) return;
+        dirtyTabs.delete(id);
+        hideTooltip();
+        if(id === 'wvw') { renderWvwTab(); return; }
+
+        const grid = document.getElementById(`${id}-grid`);
+        const scrolls = new Map(); // keep each card's scroll position across rebuilds
+        grid.querySelectorAll('.guild-card').forEach(c => scrolls.set(c.dataset.gid, c.querySelector('.guild-body').scrollTop));
+        grid.innerHTML = '';
+
+        const guilds = Object.values(guildData);
+        if(id === 'stash') {
+            guilds.forEach(renderStashCard);
+            if(guilds.length === 0 && guildsChecked) {
+                if(allDiscoveredGuilds.length === 0) grid.innerHTML = '<div class="error-box">No accessible guilds found.</div>';
+                else if(allDiscoveredGuilds.every(g => disabledGuilds.has(g.id))) grid.innerHTML = '<div class="error-box">All guilds are hidden. Enable them in "Manage API".</div>';
+            }
+            toggleStashValues(); // also applies the stash filter
+        }
+        else if(id === 'consumables') {
+            storageShowsEmpty = document.getElementById('show-empty').checked;
+            const upgrades = getStorageUpgrades();
+            guilds.forEach(g => renderStorageCard(g, upgrades));
+            applyStorageFilter();
+        }
+        else if(id === 'roster') { guilds.forEach(renderRosterCard); applyRosterFilter(); }
+        else if(id === 'log') { guilds.forEach(renderLogCard); applyLogFilter(); }
+
+        grid.querySelectorAll('.guild-card').forEach(c => { const top = scrolls.get(c.dataset.gid); if(top) c.querySelector('.guild-body').scrollTop = top; });
     }
 
     // --- NEW WvW LOGIC ---
     async function renderWvwTab() {
-        // Fetch Maps if not already cached
-        const activeGIDs = Object.keys(guildData);
-        if(activeGIDs.length === 0) return;
-
-        // Pre-fetch both maps lazily if we have guilds in those regions
-        const regionsNeeded = new Set();
-        activeGIDs.forEach(gid => regionsNeeded.add(guildData[gid].region));
-        
-        for (const region of regionsNeeded) {
-            await getWvwMap(region);
-        }
-
         const grid = document.getElementById('wvw-grid');
+        const shown = guildData;
+        const activeGIDs = Object.keys(shown);
+        if(activeGIDs.length === 0) { grid.innerHTML = ''; return; }
+
+        // The team lists are large, so they are only downloaded when this tab is opened
+        const regions = [...new Set(activeGIDs.map(gid => shown[gid].region))];
+        if(regions.some(r => !wvwMapCache[r])) grid.innerHTML = '<div class="loading">Loading WvW teams...</div>';
+        const maps = await Promise.all(regions.map(getWvwMap));
+        if(shown !== guildData) return; // guilds changed while waiting; a newer render handles it
+        if(maps.some(m => !m)) dirtyTabs.add('wvw'); // failed: try again next time the tab is opened
+
         grid.innerHTML = '';
 
         activeGIDs.forEach(gid => {
@@ -926,6 +1020,7 @@
             // 3. Ensure Map is Loaded
             await getWvwMap(region);
             const map = wvwMapCache[region];
+            if(!map) throw new Error("Could not load WvW data");
             const teamId = map[gid];
 
             let teamHtml = '';
@@ -1017,12 +1112,10 @@
                         d.dataset.count = slot.count;
 
                         d.className = `item-slot rarity-${info.rarity}`;
-                        d.innerHTML = `<img src="${iconSrc}"><div class="item-count">${slot.count}</div>${hasPrice ? '<div class="item-value"></div>' : ''}`;
+                        d.innerHTML = `<img loading="lazy" src="${iconSrc}"><div class="item-count">${slot.count}</div>${hasPrice ? '<div class="item-value"></div>' : ''}`;
                         if(info.name) d.dataset.name = info.name.toLowerCase();
                         
-                        const tooltipData = { id: slot.id, name: info.name, count: slot.count, rarity: info.rarity, type: info.type, icon: iconSrc, desc: info.desc || (info.details ? info.details.description : ''), stats: info.details && info.details.description ? info.details.description : '' };
-                        d.addEventListener('mousemove', (e) => showTooltip(e, tooltipData));
-                        d.addEventListener('mouseleave', hideTooltip);
+                        d._tip = { id: slot.id, name: info.name, count: slot.count, rarity: info.rarity, type: info.type, icon: iconSrc, desc: info.desc || (info.details ? info.details.description : ''), stats: info.details && info.details.description ? info.details.description : '' };
                         if(!info.icon || info.name === 'Loading...') fetchItemIcon(slot.id, d); 
                     }
                     grid.appendChild(d);
@@ -1033,24 +1126,29 @@
         document.getElementById('stash-grid').appendChild(ui.card);
     }
 
-    function renderStorageCard(g) {
+    // Sorted once and shared by every guild's card
+    function getStorageUpgrades() {
+        return Array.from(upgradeDetails, ([id, u]) => ({ id, u }))
+            .filter(({ u }) => ['Consumable', 'Decoration', 'Claimable'].includes(u.type))
+            .sort((a, b) => a.u.type.localeCompare(b.u.type) || a.u.name.localeCompare(b.u.name));
+    }
+
+    // Slots the guild has none of are only built when "Show Empty" is ticked
+    function renderStorageCard(g, upgrades) {
         const ui = createCard(g, 'Storage');
         const grid = document.createElement('div'); grid.className = 'item-grid'; 
         const currentItemsMap = new Map();
         if(g.storage) g.storage.forEach(s => currentItemsMap.set(s.id, s.count));
-        let cardItems = [];
-        upgradeDetails.forEach((u, id) => {
-            if(!['Consumable', 'Decoration', 'Claimable'].includes(u.type)) return;
-            cardItems.push({ id: id, name: u.name, icon: u.icon, type: u.type, desc: u.description, stats: u.stats || '', rarity: u.rarity || '', count: currentItemsMap.has(id) ? currentItemsMap.get(id) : 0 });
-        });
-        cardItems.sort((a,b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
-        cardItems.forEach(item => {
+        upgrades.forEach(({ id, u }) => {
+            const count = currentItemsMap.get(id) || 0;
+            if(count === 0 && !storageShowsEmpty) return;
+            const item = { id: id, name: u.name, icon: u.icon, type: u.type, desc: u.description, stats: u.stats || '', rarity: u.rarity || '', count: count };
             const d = document.createElement('div');
             let classes = `item-slot storage-slot type-${item.type.toLowerCase()} rarity-${item.rarity}`;
             if(item.count === 0) classes += ' is-zero';
             d.className = classes; d.dataset.type = item.type; d.dataset.name = item.name.toLowerCase(); d.dataset.count = item.count; d.dataset.rarity = item.rarity; 
-            d.innerHTML = `<img src="${item.icon}"><div class="item-count">${item.count}</div>`;
-            d.addEventListener('mousemove', (e) => showTooltip(e, item)); d.addEventListener('mouseleave', hideTooltip);
+            d.innerHTML = `<img loading="lazy" src="${item.icon}"><div class="item-count">${item.count}</div>`;
+            d._tip = item;
             grid.appendChild(d);
         });
         ui.body.appendChild(grid); document.getElementById('consumables-grid').appendChild(ui.card);
@@ -1061,14 +1159,17 @@
         if(!g.roster || g.roster.length === 0) ui.body.innerHTML = `<div style="padding:20px; text-align:center; color:#7f8c8d;">No roster data available</div>`;
         else {
             const container = document.createElement('div'); container.className = 'roster-container';
-            container.innerHTML = `<div style="flex:1; overflow:auto;"><table class="roster-table" id="rt-${g.id}"><thead><tr><th onclick="sortRoster('${g.id}', 'name')">Name <span class="sort-icon">⇅</span></th><th onclick="sortRoster('${g.id}', 'rank')">Rank <span class="sort-icon">⇅</span></th><th onclick="sortRoster('${g.id}', 'joined')">Joined <span class="sort-icon">⇅</span></th></tr></thead><tbody class="roster-body">${generateRosterRows(g.roster)}</tbody></table></div><div style="margin-top:10px; font-size:0.85rem; color:#7f8c8d; text-align:right;">Total: <span class="roster-count">${g.roster.length}</span></div>`;
+            container.innerHTML = `<div style="flex:1; overflow:auto;"><table class="roster-table" id="rt-${g.id}"><thead><tr><th onclick="sortRoster('${g.id}', 'name')">Name <span class="sort-icon">⇅</span></th><th onclick="sortRoster('${g.id}', 'rank')">Rank <span class="sort-icon">⇅</span></th><th onclick="sortRoster('${g.id}', 'joined')">Joined <span class="sort-icon">⇅</span></th></tr></thead><tbody class="roster-body"></tbody></table></div><div style="margin-top:10px; font-size:0.85rem; color:#7f8c8d; text-align:right;">Total: <span class="roster-count">${g.roster.length}</span></div>`;
             ui.body.appendChild(container); ui.body.style.padding = '0'; ui.body.style.overflow = 'hidden'; 
         }
-        document.getElementById('roster-grid').appendChild(ui.card); sortRoster(g.id, rosterSortState.column, false);
+        document.getElementById('roster-grid').appendChild(ui.card); fillRoster(g);
     }
 
+    const joinedFormat = new Intl.DateTimeFormat();
+    function formatJoined(value) { const d = new Date(value); return isNaN(d) ? 'Unknown' : joinedFormat.format(d); }
+
     function generateRosterRows(members) {
-        return members.map(m => `<tr class="roster-row" data-name="${esc(m.name.toLowerCase())}" data-rank="${esc(m.rank.toLowerCase())}"><td style="font-weight:bold; color:#ecf0f1;">${esc(m.name)}</td><td style="color:#3498db;"><span class="rank-badge">${esc(m.rank)}</span></td><td style="color:#bdc3c7;">${new Date(m.joined).toLocaleDateString()}</td></tr>`).join('');
+        return members.map(m => `<tr class="roster-row" data-name="${esc(m.name.toLowerCase())}" data-rank="${esc(m.rank.toLowerCase())}"><td style="font-weight:bold; color:#ecf0f1;">${esc(m.name)}</td><td style="color:#3498db;"><span class="rank-badge">${esc(m.rank)}</span></td><td style="color:#bdc3c7;">${formatJoined(m.joined)}</td></tr>`).join('');
     }
 
     function renderLogCard(g) {
@@ -1085,14 +1186,13 @@
                 if(entry.type === 'stash' || entry.type === 'treasury') {
                     category = 'stash'; typeClass = (entry.operation === 'deposit' || entry.operation === 'move') ? 'entry-deposit' : 'entry-withdraw';
                     itemId = entry.item_id; const itemInfo = itemDetails.get(itemId);
-                    if(itemInfo && itemInfo.icon) iconUrl = itemInfo.icon; else { iconUrl = 'https://render.guildwars2.com/file/0000000000000000000000000000000000000000/1.png'; shouldFetchItem = true; }
+                    if(itemInfo && itemInfo.icon) iconUrl = itemInfo.icon; else { iconUrl = 'https://render.guildwars2.com/file/0000000000000000000000000000000000000000/1.png'; shouldFetchItem = !!itemId; }
                     const opText = entry.operation === 'withdraw' ? 'withdrew' : 'deposited';
                     const itemText = itemInfo ? itemInfo.name : `Item #${itemId}`;
                     let countText = entry.count > 0 ? `<span class="log-val">${entry.count}x</span>` : '';
                     if(entry.coins > 0) countText = `<span class="log-val">${formatCoins(entry.coins)}</span>`;
-                    const imgId = `log-img-${entry.id}`;
-                    entryDiv.innerHTML = `<img id="${imgId}" src="${iconUrl}" class="log-icon"><div class="log-details"><div class="log-main-text"><span class="log-user">${entry.user || 'Unknown'}</span> <span>${opText}</span> ${countText} <span class="log-item-name">${itemText}</span></div></div><span class="log-time">${dateStr}</span>`;
-                    if(shouldFetchItem) setTimeout(() => { const imgEl = document.getElementById(imgId); if(imgEl) fetchItemIcon(itemId, imgEl); }, 0);
+                    entryDiv.innerHTML = `<img loading="lazy" src="${iconUrl}" class="log-icon"><div class="log-details"><div class="log-main-text"><span class="log-user">${entry.user || 'Unknown'}</span> <span>${opText}</span> ${countText} <span class="log-item-name">${itemText}</span></div></div><span class="log-time">${dateStr}</span>`;
+                    if(shouldFetchItem) fetchItemIcon(itemId, entryDiv.querySelector('img'));
                 }
                 else if(entry.type === 'upgrade') {
                     const upInfo = upgradeDetails.get(entry.upgrade_id); let isConsumable = false;
@@ -1101,7 +1201,7 @@
                     const actionText = entry.action === 'queued' ? 'queued' : 'completed';
                     const nameText = upInfo ? upInfo.name : `Upgrade #${entry.upgrade_id}`;
                     let extraClass = ''; if(upInfo && upInfo.rarity === 'Ascended') extraClass = 'rarity-Ascended-text';
-                    entryDiv.innerHTML = `<img src="${iconUrl}" class="log-icon"><div class="log-details"><div class="log-main-text">${entry.user ? `<span class="log-user">${entry.user}</span>` : ''} <span>${actionText}</span> <span class="log-item-name ${extraClass}">${nameText}</span></div></div><span class="log-time">${dateStr}</span>`;
+                    entryDiv.innerHTML = `<img loading="lazy" src="${iconUrl}" class="log-icon"><div class="log-details"><div class="log-main-text">${entry.user ? `<span class="log-user">${entry.user}</span>` : ''} <span>${actionText}</span> <span class="log-item-name ${extraClass}">${nameText}</span></div></div><span class="log-time">${dateStr}</span>`;
                 }
                 else if(['joined', 'invited', 'kick', 'rank_change', 'invite_declined', 'left'].includes(entry.type)) {
                     category = 'roster'; typeClass = 'entry-roster'; iconUrl = "https://wiki.guildwars2.com/images/0/00/Contacts_and_LFG_panel_friends_icon.png";
@@ -1113,12 +1213,12 @@
                     else if(entry.type === 'invite_declined') { if (entry.user === entry.declined_by) text = `<span class="log-user">${entry.user}</span> declined the invite.`; else text = `<span class="log-user">${entry.declined_by}</span> cancelled invite to <span class="log-user">${entry.user}</span>.`; typeClass = 'entry-withdraw'; }
                     else if(entry.type === 'rank_change') text = `<span class="log-user">${entry.changed_by}</span> changed <span class="log-user">${entry.user}</span> from ${entry.old_rank} to <span class="log-val">${entry.new_rank}</span>.`;
                     else text = `<span class="log-user">${entry.user}</span> - ${entry.type}`;
-                    entryDiv.innerHTML = `<img src="${iconUrl}" class="log-icon"><div class="log-details"><div class="log-main-text">${text}</div></div><span class="log-time">${dateStr}</span>`;
+                    entryDiv.innerHTML = `<img loading="lazy" src="${iconUrl}" class="log-icon"><div class="log-details"><div class="log-main-text">${text}</div></div><span class="log-time">${dateStr}</span>`;
                 }
                 else if(entry.type === 'influence' && entry.activity === 'gifted') {
                     category = 'mission'; typeClass = 'entry-deposit'; iconUrl = "https://wiki.guildwars2.com/images/c/c8/Influence.png";
                     const participants = entry.participants ? entry.participants.map(p => `<span class="log-user">${p}</span>`).join(', ') : 'Someone';
-                    entryDiv.innerHTML = `<img src="${iconUrl}" class="log-icon"><div class="log-details"><div class="log-main-text">${participants} gifted influence.</div></div><span class="log-time">${dateStr}</span>`;
+                    entryDiv.innerHTML = `<img loading="lazy" src="${iconUrl}" class="log-icon"><div class="log-details"><div class="log-main-text">${participants} gifted influence.</div></div><span class="log-time">${dateStr}</span>`;
                 }
                 else if(entry.type === 'motd') { category = 'motd'; typeClass = 'entry-motd'; entryDiv.innerHTML = `<div class="log-details"><div class="log-main-text"><span class="log-user">${entry.user}</span> changed MOTD.</div></div><span class="log-time">${dateStr}</span>`; }
                 else if(entry.type === 'mission') { category = 'mission'; typeClass = 'entry-motd'; entryDiv.innerHTML = `<div class="log-details"><div class="log-main-text">${entry.user ? `<span class="log-user">${entry.user}</span>` : ''} Mission ${entry.state}</div></div><span class="log-time">${dateStr}</span>`; }
@@ -1137,11 +1237,11 @@
             const res = await fetch(`${GW2_API}/guild/${gid}/log?access_token=${g.key}`);
             if(res.ok) {
                 g.log = await res.json();
-                document.getElementById('log-grid').innerHTML = ''; 
-                Object.keys(guildData).forEach(k => renderLogCard(guildData[k]));
-                applyLogFilter();
+                await fetchItemDetails(getLogItemIds(g));
+                invalidateTabs('log');
             }
         } catch(err) { console.error(err); }
+        finally { if(e) e.target.classList.remove('rotating'); }
     }
 
     function applyLogFilter() {
@@ -1164,7 +1264,7 @@
     }
 
     function createCard(g, titleSuffix) {
-        const div = document.createElement('div'); div.className = 'guild-card';
+        const div = document.createElement('div'); div.className = 'guild-card'; div.dataset.gid = g.id;
         div.innerHTML = `<div class="guild-header"><div><span class="guild-name">${esc(g.name)}</span> <span class="guild-tag">[${esc(g.tag)}]</span></div><div style="font-size:0.8rem; opacity:0.7">${titleSuffix}</div></div><div class="guild-body"></div>`;
         return { card: div, body: div.querySelector('.guild-body') };
     }
@@ -1228,6 +1328,7 @@
         const search = document.getElementById('storage-search').value.toLowerCase();
         const filter = document.getElementById('storage-filter').value;
         const showEmpty = document.getElementById('show-empty').checked;
+        if(showEmpty && !storageShowsEmpty) { invalidateTabs('consumables'); return; } // build the empty slots first
         document.querySelectorAll('.storage-slot').forEach(slot => {
             const type = slot.dataset.type, name = slot.dataset.name, count = parseInt(slot.dataset.count), rarity = slot.dataset.rarity; 
             let visible = true;
@@ -1244,6 +1345,13 @@
     function sortRoster(gid, column, toggle = true) {
         if(toggle) { if(rosterSortState.column === column) rosterSortState.asc = !rosterSortState.asc; else { rosterSortState.column = column; rosterSortState.asc = true; } }
         const g = guildData[gid]; if(!g || !g.roster) return;
+        fillRoster(g);
+        applyRosterFilter();
+    }
+
+    // Sorts one guild's members and writes the table rows
+    function fillRoster(g) {
+        const column = rosterSortState.column;
         g.roster.sort((a, b) => {
             let valA = a[column], valB = b[column];
             if(column === 'rank' && g.rankMap) { valA = g.rankMap[a.rank] || 999; valB = g.rankMap[b.rank] || 999; }
@@ -1251,8 +1359,8 @@
             else { valA = String(valA).toLowerCase(); valB = String(valB).toLowerCase(); }
             if(valA < valB) return rosterSortState.asc ? -1 : 1; if(valA > valB) return rosterSortState.asc ? 1 : -1; return 0;
         });
-        const table = document.querySelector(`#rt-${gid} .roster-body`);
-        if(table) { table.innerHTML = generateRosterRows(g.roster); applyRosterFilter(); }
+        const table = document.querySelector(`#rt-${g.id} .roster-body`);
+        if(table) table.innerHTML = generateRosterRows(g.roster);
     }
 
     function applyRosterFilter() {
@@ -1273,7 +1381,7 @@
     function applyItemToElement(data, el) {
         if(!el) return;
         if(el.tagName === 'IMG') { el.src = data.icon; el.title = data.name; }
-        else { const img = el.querySelector('img'); if(img) img.src = data.icon; if(data.name) el.dataset.name = data.name.toLowerCase(); }
+        else { const img = el.querySelector('img'); if(img) img.src = data.icon; if(data.name) el.dataset.name = data.name.toLowerCase(); if(el._tip) Object.assign(el._tip, { name: data.name, icon: data.icon, rarity: data.rarity, type: data.type }); }
     }
 
     function fetchItemIcon(id, el) {
@@ -1288,28 +1396,11 @@
         iconTimer = null;
         const batch = new Map(iconQueue);
         iconQueue.clear();
-        const ids = [];
+        await fetchItemDetails(Array.from(batch.keys()));
         batch.forEach((els, id) => {
-            const existing = itemDetails.get(id);
-            if(existing && existing.name) els.forEach(el => applyItemToElement(existing, el)); // arrived via another path meanwhile
-            else ids.push(id);
+            const item = itemDetails.get(id);
+            if(item && item.name) els.forEach(el => applyItemToElement(item, el));
         });
-        let changed = false;
-        for(let i = 0; i < ids.length; i += 200) {
-            const chunk = ids.slice(i, i + 200);
-            try {
-                const res = await fetch(`${GW2_API}/items?ids=${chunk.join(',')}`);
-                if(!res.ok) continue;
-                const items = await res.json();
-                items.forEach(data => {
-                    const entry = { id: data.id, name: data.name, icon: data.icon, rarity: data.rarity, type: data.type, desc: data.description, details: data.details };
-                    itemDetails.set(data.id, entry);
-                    (batch.get(data.id) || []).forEach(el => applyItemToElement(entry, el));
-                    changed = true;
-                });
-            } catch(e) { console.error('Icon batch error', e); }
-        }
-        if(changed) saveCache();
     }
 
     function renderGuildSelectionList() {
@@ -1324,7 +1415,8 @@
     function toggleGuild(gid) {
         if(disabledGuilds.has(gid)) disabledGuilds.delete(gid); else disabledGuilds.add(gid);
         localStorage.setItem('gw2_dash_disabled_guilds', JSON.stringify(Array.from(disabledGuilds)));
-        refreshData();
+        showActiveGuilds();
+        loadMissingGuilds();
     }
     
     function selectTab(id) {
@@ -1333,6 +1425,8 @@
         const idx=['stash','consumables','wvw','roster','log','debug'].indexOf(id);
         if(idx>-1) document.querySelectorAll('.nav-tab')[idx].classList.add('active');
         document.getElementById(`tab-${id}`).classList.add('active');
+        activeTab = id;
+        renderTabIfNeeded(id);
     }
 
     function addKey() { 
