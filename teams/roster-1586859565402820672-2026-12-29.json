@@ -2,10 +2,17 @@
   "source_type": "event",
   "id": "1586859565402820672",
   "label": "Wing 1 Training Run",
-  "last_updated": "2026-12-27T21:35:48.823809+00:00",
+  "last_updated": "2026-12-28T20:44:33.421113+00:00",
   "expires_at": null,
-  "text_representation": "**Interest List:**\n\n```\n1.<596875174700122122> 💫Gartner Kinderboom.5019,  👍\n```",
+  "text_representation": "**Interest List:**\n\n```\n1.<596875174700122122> 💫Gartner Kinderboom.5019,  👍\n2.<797945111794810930> 💫SkielaHun.7015,           👍\n```",
   "roster": [
+    {
+      "discord_id": "797945111794810930",
+      "nickname": "💫SkielaHun.7015",
+      "emojis": [
+        "👍"
+      ]
+    },
     {
       "discord_id": "596875174700122122",
       "nickname": "💫Gartner Kinderboom.5019",
@@ -19,6 +26,14 @@
       "timestamp": "2026-12-27T21:34:42.684313+00:00",
       "discord_id": "596875174700122122",
       "nickname": "💫Gartner Kinderboom.5019",
+      "action": "reacted",
+      "source": "post_reaction",
+      "emoji": "👍"
+    },
+    {
+      "timestamp": "2026-12-28T20:43:27.113116+00:00",
+      "discord_id": "797945111794810930",
+      "nickname": "💫SkielaHun.7015",
       "action": "reacted",
       "source": "post_reaction",
       "emoji": "👍"
