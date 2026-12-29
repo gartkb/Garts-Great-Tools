@@ -2,13 +2,20 @@
   "source_type": "event",
   "id": "1586858465937326152",
   "label": "Gart's Great Intro to Raids",
-  "last_updated": "2026-12-28T20:44:39.678570+00:00",
+  "last_updated": "2026-12-29T21:14:31.730230+00:00",
   "expires_at": null,
-  "text_representation": "**Interest List:**\n\n```\n1.<302807378477318145> Meenagh Newe (meenaghnewe.1954),📧\n2.<798211339365384212> 💐🌷 💫 Kavish.8593🌠 🔱 🎅🍬🍬🎁🎄💌🍪🍪🍪,👍\n3.<797945111794810930> 💫SkielaHun.7015,              👍\n```",
+  "text_representation": "**Interest List:**\n\n```\n1.<721304368611065868> loafer03 (HelloWorld.7658) 🚹, 📧\n2.<302807378477318145> Meenagh Newe (meenaghnewe.1954),📧\n3.<798211339365384212> 💐🌷 💫 Kavish.8593🌠 🔱 🎅🍬🍬🎁🎄💌🍪🍪🍪,👍\n4.<797945111794810930> 💫SkielaHun.7015,              👍\n```",
   "roster": [
     {
       "discord_id": "302807378477318145",
       "nickname": "Meenagh Newe (meenaghnewe.1954)",
+      "emojis": [
+        "📧"
+      ]
+    },
+    {
+      "discord_id": "721304368611065868",
+      "nickname": "loafer03 (HelloWorld.7658) 🚹",
       "emojis": [
         "📧"
       ]
@@ -52,6 +59,14 @@
       "action": "reacted",
       "source": "post_reaction",
       "emoji": "👍"
+    },
+    {
+      "timestamp": "2026-12-29T21:13:25.173134+00:00",
+      "discord_id": "721304368611065868",
+      "nickname": "loafer03 (HelloWorld.7658) 🚹",
+      "action": "interested",
+      "source": "event_interest",
+      "emoji": null
     }
   ]
 }
