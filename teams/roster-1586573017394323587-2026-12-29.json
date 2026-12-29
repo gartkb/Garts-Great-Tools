@@ -2,10 +2,17 @@
   "source_type": "event",
   "id": "1586573017394323587",
   "label": "Wing 1 - 4 *Clear* Run",
-  "last_updated": "2026-12-28T20:44:44.359868+00:00",
+  "last_updated": "2026-12-29T00:35:55.284220+00:00",
   "expires_at": null,
-  "text_representation": "**Interest List:**\n\n```\n1.<596875174700122122> 💫Gartner Kinderboom.5019,  👍\n2.<797945111794810930> 💫SkielaHun.7015,           👍\n```",
+  "text_representation": "**Interest List:**\n\n```\n1.<666402250578591752> Bjorn (Vaulted Penguin.8510) 🚹,📧\n2.<596875174700122122> 💫Gartner Kinderboom.5019,    👍\n3.<797945111794810930> 💫SkielaHun.7015,             👍\n```",
   "roster": [
+    {
+      "discord_id": "666402250578591752",
+      "nickname": "Bjorn (Vaulted Penguin.8510) 🚹",
+      "emojis": [
+        "📧"
+      ]
+    },
     {
       "discord_id": "797945111794810930",
       "nickname": "💫SkielaHun.7015",
@@ -37,6 +44,14 @@
       "action": "reacted",
       "source": "post_reaction",
       "emoji": "👍"
+    },
+    {
+      "timestamp": "2026-12-29T00:34:49.141673+00:00",
+      "discord_id": "666402250578591752",
+      "nickname": "Bjorn (Vaulted Penguin.8510) 🚹",
+      "action": "interested",
+      "source": "event_interest",
+      "emoji": null
     }
   ]
 }
